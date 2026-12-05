@@ -1,0 +1,1423 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MAGem_VideoLab_PREVIEW_FOLDER_FIRST</title>
+<style>
+:root{--bg:#0d0f12;--panel:#171a1f;--line:#3b4149;--text:#f2f3f5;--muted:#aeb5bf;--accent:#d9dce1}
+*{box-sizing:border-box}
+body{font-family:system-ui,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+header{background:#15181c;color:#fff;padding:12px 14px;border-bottom:1px solid #30343a;position:sticky;top:0;z-index:20}
+header h1{margin:0;font-size:22px;line-height:1.15}
+#buildVersion{
+  display:inline-block;flex:0 0 auto;padding:3px 6px;margin-left:2px;
+  border:1px solid #d4a84b;border-radius:6px;background:#33280f;
+  color:#ffe0a0;font:700 9px/1.2 ui-monospace,monospace;
+  letter-spacing:.02em;white-space:nowrap;
+}
+header .small{margin-top:4px}
+main{
+  max-width:1100px;
+  margin:auto;
+  padding:10px;
+  width:100%;
+  height:calc(100dvh - 48px);
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;margin:9px 0}
+.small{font-size:13px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+button,input,select{font:inherit}
+button{padding:9px 12px;margin:2px;border:1px solid #646b74;border-radius:9px;background:#191c21;color:var(--text);
+user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+button.flash{background:#59606a}
+button.active{font-weight:700;border-width:2px}
+button.tool{min-width:44px}
+input[type=number]{width:92px;background:#111418;color:#fff;border:1px solid #5d646d;border-radius:8px;padding:7px}
+#info{white-space:pre-wrap;line-height:1.35}
+#status{white-space:pre-wrap;margin-top:7px}
+#bufferInfo{font-family:monospace;white-space:pre-wrap}
+.compactHeader{
+  padding:8px 12px;
+}
+.compactHeader h1{
+  margin:0;
+  font-size:20px;
+  line-height:1.1;
+}
+.fileLabel{
+  display:block;
+  font-weight:700;
+  margin-bottom:5px;
+}
+.filePanel input[type=file]{
+  width:100%;
+}
+.internalStatus{
+  display:none !important;
+  position:absolute;
+  width:0;
+  height:0;
+  overflow:hidden;
+}
+.player{padding:0;overflow:hidden;background:#000}
+#canvasWrap{
+  position:relative;
+  background:#000;
+  overflow:hidden;
+  touch-action:none;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  height:58vh;
+  min-height:260px;
+  max-height:none;
+  flex:0 0 auto;
+}
+#canvas{
+  display:block;
+  width:100%;
+  height:100%;
+  min-height:0;
+  object-fit:contain;
+  background:#000;
+  transform-origin:center center;
+  will-change:transform;
+}
+#frameOverlay{position:absolute;left:8px;top:8px;padding:5px 8px;border-radius:7px;background:rgba(0,0,0,.62);font:14px ui-monospace,monospace;color:#fff;pointer-events:none}
+#timeline{
+  width:100%;
+  margin:3px 0 0;
+  height:14px;
+  accent-color:#cfd3d8;
+}
+.timelineLabels{display:flex;justify-content:space-between;font:12px ui-monospace,monospace;color:var(--muted)}
+.controlsCard{
+  flex:0 0 auto;
+  padding:5px 8px 7px;
+}
+.timelineCompact{
+  margin-bottom:5px;
+}
+.mainTransport{
+  gap:6px;
+}
+.mainTransport button{
+  min-width:82px;
+}
+.speedTransport{
+  gap:5px;
+  margin-top:5px;
+}
+.speedTransport button{
+  min-width:52px;
+  padding:6px 8px;
+}
+.zoomTransport{
+  gap:5px;
+  margin-top:5px;
+}
+.zoomTransport button{
+  min-width:52px;
+  padding:6px 8px;
+}
+.zoomTransport #zoomReadout{
+  min-width:48px;
+}
+.transport{justify-content:center}
+.transport button{min-width:74px}
+#zoomReadout{min-width:58px;text-align:center;font-family:ui-monospace,monospace}
+.toolgroup{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.sectionTitle{font-weight:700;margin-bottom:7px}
+.legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px;color:var(--muted);font-size:13px}
+.note{border-left:3px solid #707780;padding-left:9px}
+@media (max-width:600px){
+  main{padding:7px}
+  .card{padding:9px}
+  header h1{font-size:19px}
+  button{padding:9px 10px}
+  .transport button{min-width:62px}
+
+  main{
+    height:calc(100dvh - 43px);
+    padding:5px;
+  }
+  #canvasWrap{
+    flex:1 1 auto;
+    min-height:0;
+  }
+}
+
+.header{
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  flex-wrap:nowrap !important;
+  gap:8px;
+  padding:5px 8px;
+  width:100%;
+  box-sizing:border-box;
+}
+.headerFile{
+  display:flex !important;
+  flex:0 0 auto !important;
+  align-items:center;
+  position:relative;
+  z-index:5;
+  margin:0 !important;
+}
+.headerFile input[type="file"]{
+  position:absolute;
+  width:1px;
+  height:1px;
+  opacity:0;
+  pointer-events:auto;
+}
+.fileBtn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:28px;
+  padding:3px 8px;
+  border:1px solid #bbb;
+  border-radius:7px;
+  background:#f4f4f4;
+  color:#222;
+  font-size:12px;
+  cursor:pointer;
+  white-space:nowrap;
+}
+
+
+
+/* ==========================================================
+   MAGem VideoLab v2.2 TEST — landscape + portrait adattivo
+   ========================================================== */
+@media (orientation:landscape) and (max-height:600px){
+  html,body{width:100%;height:100%;height:100dvh;margin:0;overflow:hidden;overscroll-behavior:none}
+  header.header{
+    position:fixed;top:7px;left:8px;right:auto;z-index:50;
+    display:flex !important;align-items:center !important;gap:7px;
+    width:auto;min-height:0;padding:4px 6px;
+    background:rgba(8,10,14,.22);border:1px solid rgba(255,255,255,.16);
+    border-radius:10px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+    transition:opacity .22s ease,transform .22s ease;
+  }
+  header.header h1{font-size:13px;line-height:1;margin:0;white-space:nowrap;text-shadow:0 1px 3px #000}
+  #buildVersion{font-size:8px;padding:2px 4px;margin:0}
+  .headerFile{margin:0 !important}
+  .fileBtn,#fullscreenBtn{
+    min-height:27px;padding:3px 8px;font-size:11px;color:#fff;
+    background:rgba(10,13,18,.28);border:1px solid rgba(255,255,255,.35);
+    border-radius:7px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  }
+  #fullscreenBtn{cursor:pointer}
+  main{position:fixed;inset:0;width:100%;max-width:none;height:100%;height:100dvh;min-height:0;margin:0;padding:0;display:block;overflow:hidden}
+  .card.player{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:#000;overflow:hidden}
+  #canvasWrap{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;flex:none;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
+  #canvas{width:100%;height:100%;min-height:0;object-fit:contain}
+  #frameOverlay{left:auto;right:9px;top:8px;bottom:auto;padding:3px 6px;font-size:11px;background:rgba(0,0,0,.30);border:1px solid rgba(255,255,255,.12)}
+  .controlsCard{position:fixed;inset:0;z-index:45;width:100%;height:100%;margin:0;padding:0;display:block;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:none;transition:opacity .22s ease}
+  .timelineCompact{display:none}
+  .mainTransport,.speedTransport,.zoomTransport{position:absolute;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:center;justify-content:center;gap:7px;margin:0;pointer-events:auto}
+  .mainTransport{left:9px;top:43%;transform:translateY(-50%)}
+  /* Le velocità passano in basso a sinistra, in riga: niente sovrapposizioni. */
+  .speedTransport{left:9px;right:auto;top:auto;bottom:10px;transform:none;flex-direction:row;gap:5px}
+  .zoomTransport{right:9px;top:50%;transform:translateY(-50%)}
+  .mainTransport button,.speedTransport button,.zoomTransport button{
+    min-width:43px;width:auto;min-height:39px;height:39px;margin:0;padding:5px 7px;
+    border:1px solid rgba(255,255,255,.38);border-radius:9px;
+    background:rgba(8,11,16,.27);color:#fff;font-size:12px;line-height:1;
+    text-shadow:0 1px 3px #000;box-shadow:0 1px 4px rgba(0,0,0,.18);
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);white-space:nowrap;
+  }
+  /* Comandi principali più larghi: le etichette Frame non devono sbordare. */
+  .mainTransport button{width:68px;min-width:68px;min-height:42px;height:42px;padding:4px 5px;font-size:12px}
+  .speedTransport button{width:43px;min-width:43px}
+  .zoomTransport button{width:43px;min-width:43px}
+  .zoomTransport #zoomReadout{min-width:43px;width:43px;font-size:11px;text-align:center;text-shadow:0 1px 3px #000}
+  .zoomTransport #zoomReset{width:58px;min-width:58px;font-size:10px;padding:3px}
+  .controlsCard button.active{background:rgba(210,215,225,.48);border-color:rgba(255,255,255,.8)}
+  .controlsCard button.flash{background:rgba(150,160,175,.65)}
+  body.controlsHidden header.header{opacity:0;transform:translateY(-130%);pointer-events:none}
+  body.controlsHidden .controlsCard{opacity:0;pointer-events:none}
+}
+@media (orientation:landscape) and (max-height:380px){
+  .mainTransport{left:5px;gap:4px}.speedTransport{left:5px;bottom:5px;gap:3px}.zoomTransport{right:5px;gap:4px}
+  .mainTransport button,.speedTransport button,.zoomTransport button{height:33px;min-height:33px}
+  .mainTransport button{width:62px;min-width:62px;padding:3px 4px;font-size:11px}
+  .speedTransport button{width:39px;min-width:39px;padding:3px}
+}
+
+
+/* ==========================================================
+   MAGem VideoLab v2.2 TEST — interfaccia verticale adattiva
+   La modalità landscape v2.1d resta invariata.
+   ========================================================== */
+@media (orientation:portrait) and (max-width:600px){
+  .headerFile{display:none !important}
+  #folderVideoSelect{max-width:105px !important;padding:4px !important;font-size:10px}
+  #openFolderVideoBtn{min-height:27px;padding:3px 6px;font-size:10px}
+  #chooseFolderBtn{min-height:27px;padding:3px 6px;font-size:10px}
+  #folderPickerStatus{top:43px !important;font-size:10px}
+  html,body{width:100%;height:100%;height:100dvh;margin:0;overflow:hidden;overscroll-behavior:none}
+  header.header{
+    position:fixed;top:7px;left:8px;right:auto;z-index:50;
+    display:flex !important;align-items:center !important;gap:6px;
+    width:auto;min-height:0;max-width:calc(100vw - 16px);padding:4px 6px;
+    background:rgba(8,10,14,.24);border:1px solid rgba(255,255,255,.16);
+    border-radius:10px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+    transition:opacity .22s ease,transform .22s ease;
+  }
+  header.header h1{font-size:12px;line-height:1;margin:0;white-space:nowrap;text-shadow:0 1px 3px #000}
+  /*
+   * MODIFICA: 30/11/2026 - 18:50
+   * DESCRIZIONE: dispone titolo e versione su due righe nella sola vista portrait.
+   * MOTIVO: recuperare spazio orizzontale per i comandi e la navigazione dei marcatori.
+   */
+  .brandIdentity{display:flex;flex:0 0 auto;flex-direction:column;align-items:flex-start;gap:3px}
+  #buildVersion{display:block;padding:0;margin:0;border:0;border-radius:0;background:transparent;color:#ffe0a0;font:700 9px/1.1 ui-monospace,monospace;letter-spacing:.02em;white-space:nowrap}
+  .headerFile{margin:0 !important}
+  .fileBtn,#fullscreenBtn{
+    min-height:27px;padding:3px 7px;font-size:11px;color:#fff;
+    background:rgba(10,13,18,.28);border:1px solid rgba(255,255,255,.35);
+    border-radius:7px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+  }
+  #fullscreenBtn{cursor:pointer}
+  main{position:fixed;inset:0;width:100%;max-width:none;height:100%;height:100dvh;min-height:0;margin:0;padding:0;display:block;overflow:hidden}
+  .card.player{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;background:#000;overflow:hidden}
+  #canvasWrap{position:absolute;inset:0;width:100%;height:100%;min-height:0;max-height:none;flex:none;display:flex;align-items:center;justify-content:center;background:#000;overflow:hidden}
+  #canvas{width:100%;height:100%;min-height:0;object-fit:contain}
+  #frameOverlay{left:auto;right:8px;top:8px;bottom:auto;padding:3px 6px;font-size:10px;background:rgba(0,0,0,.30);border:1px solid rgba(255,255,255,.12)}
+  /*
+   * MODIFICA: 30/11/2026 - 19:09
+   * DESCRIZIONE: colloca il contatore frame/tempo sotto la testata in portrait.
+   * MOTIVO: evitare la sovrapposizione con Marcatori e con la navigazione dei marker.
+   */
+  /*
+   * MODIFICA: 30/11/2026 - 19:12
+   * DESCRIZIONE: avvicina il contatore alla testata, sotto il pulsante Marcatori.
+   * MOTIVO: ridurre lo spazio verticale inutilizzato senza sovrapporre il pannello.
+   */
+  #frameOverlay{position:fixed;top:58px;right:8px;left:auto;bottom:auto;z-index:49}
+  .controlsCard{position:fixed;inset:0;z-index:45;width:100%;height:100%;margin:0;padding:0;display:block;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:none;transition:opacity .22s ease}
+  .timelineCompact{display:none}
+  .mainTransport,.speedTransport,.zoomTransport{position:absolute;display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:5px;margin:0;pointer-events:auto}
+  /* Comandi principali: riga dedicata sopra le regolazioni. */
+  .mainTransport{left:50%;right:auto;top:auto;bottom:91px;transform:translateX(-50%);flex-direction:row}
+  .speedTransport{left:50%;right:auto;top:auto;bottom:49px;transform:translateX(-50%);flex-direction:row;gap:5px}
+  .zoomTransport{left:50%;right:auto;top:auto;bottom:7px;transform:translateX(-50%);flex-direction:row;gap:5px}
+  /*
+   * MODIFICA: 30/11/2026 - 17:43
+   * DESCRIZIONE: aumenta leggermente la distanza tra il pulsante + e Reset vista.
+   * MOTIVO: rendere più leggibile la separazione tra zoom e ripristino in landscape.
+   */
+  .zoomTransport #zoomReset{margin-left:5px}
+  .mainTransport button,.speedTransport button,.zoomTransport button{
+    min-width:39px;width:auto;min-height:36px;height:36px;margin:0;padding:4px 6px;
+    border:1px solid rgba(255,255,255,.38);border-radius:9px;
+    background:rgba(8,11,16,.28);color:#fff;font-size:11px;line-height:1;
+    text-shadow:0 1px 3px #000;box-shadow:0 1px 4px rgba(0,0,0,.18);
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);white-space:nowrap;
+  }
+  .mainTransport button{min-width:76px;padding:4px 7px}
+  .speedTransport button{width:43px;min-width:43px}
+  .zoomTransport button{width:39px;min-width:39px}
+  .zoomTransport #zoomReadout{min-width:43px;width:43px;font-size:11px;text-align:center;text-shadow:0 1px 3px #000}
+  .zoomTransport #zoomReset{width:59px;min-width:59px;font-size:10px;padding:3px}
+  .controlsCard button.active{background:rgba(210,215,225,.48);border-color:rgba(255,255,255,.8)}
+  .controlsCard button.flash{background:rgba(150,160,175,.65)}
+  body.controlsHidden header.header{opacity:0;transform:translateY(-130%);pointer-events:none}
+  body.controlsHidden .controlsCard{opacity:0;pointer-events:none}
+}
+@media (orientation:portrait) and (max-width:380px){
+  .mainTransport{bottom:87px;gap:4px}
+  .mainTransport button{min-width:70px;font-size:10px}
+  .speedTransport{bottom:46px;gap:4px}
+  .speedTransport button{width:40px;min-width:40px}
+  .zoomTransport{bottom:6px;gap:4px}
+  .zoomTransport button{width:36px;min-width:36px}
+  .zoomTransport #zoomReadout{width:39px;min-width:39px}
+  .zoomTransport #zoomReset{width:55px;min-width:55px}
+}
+
+</style>
+
+<!--
+ * MODIFICA: 30/11/2026 - 18:22
+ * DESCRIZIONE: identifica la release stabile 2.3 e completa i metadati di installazione PWA.
+ * MOTIVO: rendere riconoscibile e installabile la versione consolidata su dispositivi compatibili.
+ -->
+<meta name="theme-color" content="#0d0f12">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MAGem VideoLab">
+<link rel="manifest" href="./manifest.webmanifest">
+</head>
+<body>
+<header class="header">
+  <div class="brandIdentity">
+    <h1>MAGem VideoLab</h1>
+    <span id="buildVersion" aria-label="Versione sperimentale">v2.3 · TEST CARTELLA</span>
+  </div>
+  <button id="chooseFolderBtn" type="button" class="fileBtn">Apri cartella</button>
+  <select id="folderVideoSelect" aria-label="Video nella cartella" hidden style="max-width:145px;background:#191c21;color:#fff;border:1px solid #646b74;border-radius:7px;padding:6px"></select>
+  <button id="openFolderVideoBtn" type="button" hidden>Apri video</button>
+  <div class="headerFile">
+    <input id="file" type="file" accept="video/mp4,video/*">
+    <label for="file" class="fileBtn">Scegli video</label>
+  </div>
+  <button id="fullscreenBtn" type="button" title="Schermo intero">⛶</button>
+</header>
+<div id="folderPickerStatus" class="small" hidden style="position:fixed;top:48px;left:8px;z-index:60;max-width:calc(100vw - 16px);padding:5px 8px;border:1px solid rgba(255,255,255,.2);border-radius:7px;background:rgba(8,10,14,.78);color:#fff"></div>
+
+<main>
+<button id="an" type="button" aria-hidden="true" tabindex="-1" style="display:none">Analizza video</button>
+
+
+
+
+<div id="info" style="display:none"></div>
+
+<div class="card player">
+  <div id="canvasWrap">
+    <canvas id="canvas"></canvas>
+    <div id="frameOverlay">Frame — · —</div>
+  </div>
+</div>
+
+<div class="card controlsCard">
+  <div class="timelineCompact">
+    <input id="timeline" type="range" disabled min="0" max="0" value="0" step="1">
+    <div class="timelineLabels">
+      <span id="timeStart">0.000 s</span>
+      <span id="timeCenter">Frame —</span>
+      <span id="timeEnd">0.000 s</span>
+    </div>
+  </div>
+  <div class="row transport mainTransport">
+    <button id="prev" title="Indietro di un frame">◀ Frame</button>
+    <button id="play">▶ Play</button>
+    <button id="next" title="Avanti di un frame">Frame ▶</button>
+  </div>
+  <div class="row transport speedTransport">
+    <button data-speed="0.25">¼×</button>
+    <button data-speed="0.5">½×</button>
+    <button data-speed="1">1×</button>
+    <button data-speed="2">2×</button>
+  </div>
+  <div class="row transport zoomTransport">
+    <button id="zoomOut" class="tool" title="Riduci zoom">−</button>
+    <span id="zoomReadout">100%</span>
+    <button id="zoomIn" class="tool" title="Aumenta zoom">+</button>
+    <button id="zoomReset">Reset vista</button>
+  </div>
+</div>
+
+
+
+
+
+<div id="status" class="internalStatus" aria-hidden="true">Pronto.</div>
+<div id="bufferInfo" class="internalStatus" aria-hidden="true">Buffer: —</div>
+
+
+
+
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/mp4box@0.5.2/dist/mp4box.all.min.js"></script>
+<script>
+"use strict";
+// v2.2.5 BASE STABILE: zoom canvas in portrait; zoom interno in landscape. 
+const $=id=>document.getElementById(id);
+
+/*
+ * SPERIMENTAZIONE folder-first:
+ * la cartella viene scelta prima del video; il File viene ricavato dal relativo
+ * FileSystemFileHandle, così file.name corrisponde al nome esposto nella cartella.
+ * Il riferimento cartella/nome viene passato al modulo marker per caricare il JSON
+ * senza scandire e calcolare l'hash di tutti i video presenti.
+ */
+let folderVideoFiles = new Map();
+let selectedFolderHandle = null;
+
+$("chooseFolderBtn").addEventListener("click", async () => {
+  const folderStatus = $("folderPickerStatus");
+  const showFolderStatus = message => {
+    folderStatus.textContent = message;
+    folderStatus.hidden = false;
+  };
+  if (!window.showDirectoryPicker) {
+    showFolderStatus("Questo browser non supporta la selezione diretta delle cartelle.");
+    return;
+  }
+  let pickerPromise;
+  try {
+    // Deve essere chiamato direttamente dal gesto dell'utente, prima di ogni await.
+    pickerPromise = window.showDirectoryPicker({ mode: "readwrite" });
+  } catch (error) {
+    showFolderStatus("Apertura cartella non riuscita: " + error.message);
+    return;
+  }
+  try {
+    const handle = await pickerPromise;
+    const permission = await handle.requestPermission({ mode: "readwrite" });
+    if (permission !== "granted") throw new Error("Autorizzazione di lettura/scrittura non concessa.");
+    const found = [];
+    for await (const [name, entry] of handle.entries()) {
+      if (entry.kind !== "file" || !/\.(mp4|m4v|mov)$/i.test(name)) continue;
+      try {
+        const file = await entry.getFile();
+        found.push({ name, file });
+      } catch (_) {}
+    }
+    if (!found.length) throw new Error("Nessun video MP4/M4V/MOV accessibile nella cartella selezionata.");
+    selectedFolderHandle = handle;
+    folderVideoFiles = new Map(found.map(item => [item.name, item.file]));
+    const select = $("folderVideoSelect");
+    select.replaceChildren();
+    found.sort((a,b) => a.name.localeCompare(b.name, undefined, { numeric:true }));
+    for (const item of found) {
+      const option = document.createElement("option");
+      option.value = item.name;
+      option.textContent = item.name;
+      select.append(option);
+    }
+    select.hidden = false;
+    $("openFolderVideoBtn").hidden = false;
+    $("chooseFolderBtn").hidden = true;
+    showFolderStatus(found.length + " video trovati. Scegli quello da aprire.");
+  } catch (error) {
+    if (error.name === "AbortError") return;
+    showFolderStatus("Selezione cartella non riuscita: " + error.message);
+  }
+});
+
+$("openFolderVideoBtn").addEventListener("click", () => {
+  const fileName = $("folderVideoSelect").value;
+  const file = folderVideoFiles.get(fileName);
+  if (!file || !selectedFolderHandle) {
+    $("folderPickerStatus").textContent = "Seleziona prima un video valido.";
+    $("folderPickerStatus").hidden = false;
+    return;
+  }
+  window.__magemSelectedFile = file;
+  window.__magemFolderFirstContext = { handle: selectedFolderHandle, fileName };
+  $("folderPickerStatus").textContent = "Apertura di " + fileName + "…";
+  $("folderPickerStatus").hidden = false;
+  $("an").click();
+});
+
+const fullscreenButton=$("fullscreenBtn");
+if(fullscreenButton){
+  fullscreenButton.addEventListener("click",async()=>{
+    try{
+      if(!document.fullscreenElement && document.documentElement.requestFullscreen){
+        await document.documentElement.requestFullscreen();
+      }else if(document.fullscreenElement && document.exitFullscreen){
+        await document.exitFullscreen();
+      }
+    }catch(e){$("status").textContent="Schermo intero non disponibile in questo browser.";}
+  });
+}
+
+let fileObj=null,fileBuf=null,mp4=null,track=null,samples=[],timescale=0,total=0;
+let codec="",description=null,rotation=0,config=null;
+let presentationOrder=[];
+let sampleToPresentationMap=[];
+let pIndexToBitmap=new Map();
+let pIndexToSampleIndex=[];
+
+let decoder=null;
+let decodeCursor=-1;
+let decodeLock=false;
+let current=-1;
+let playing=false,playToken=0,speed=1;
+let navigationPromise=null;
+let navigationResolve=null;
+
+// Stato della vista: indipendente dal decoder e dal buffer.
+let zoom=1, panX=0, panY=0, dragging=false, dragX=0, dragY=0, lastTap=0;
+
+const frameBuffer=new Map(); // pIndex -> ImageBitmap
+const outputPromises=new Map();
+
+const INITIAL_WINDOW=60;
+const BACKFILL_SIZE=30;
+const LOW_WATERMARK=20;
+const MAX_BUFFER=100;
+
+let holdDelta=0,holdTimer=null,holdRAF=null,holdStarted=0;
+let navigationToken=0;
+let requestedTarget=null;
+let navigationBusy=false;
+let backfillBusy=false;
+let protectedFrame=null;
+
+const isSync=s=>typeof s.is_sync==="boolean"?s.is_sync:!!s.is_rap;
+const ts=s=>Math.round(Number(s.cts)*1e6/timescale);
+
+let landscapeHideTimer=null;
+function isCompactPlayer(){
+  return !!(window.matchMedia && (
+    window.matchMedia("(orientation:landscape) and (max-height:600px)").matches ||
+    window.matchMedia("(orientation:portrait) and (max-width:600px)").matches
+  ));
+}
+function showLandscapeControls(){
+  if(!isCompactPlayer())return;
+  document.body.classList.remove("controlsHidden");
+  clearTimeout(landscapeHideTimer);
+  if(playing){
+    landscapeHideTimer=setTimeout(()=>{
+      if(playing && isCompactPlayer())document.body.classList.add("controlsHidden");
+    },3200);
+  }
+}
+function hideLandscapeControlsSoon(){
+  if(!isCompactPlayer())return;
+  clearTimeout(landscapeHideTimer);
+  landscapeHideTimer=setTimeout(()=>{
+    if(playing && isCompactPlayer())document.body.classList.add("controlsHidden");
+  },3200);
+}
+
+document.addEventListener("pointerdown",showLandscapeControls,{passive:true});
+window.addEventListener("orientationchange",()=>{
+  document.body.classList.remove("controlsHidden");
+  clearTimeout(landscapeHideTimer);
+});
+
+function flash(b){b.classList.add("flash");setTimeout(()=>b.classList.remove("flash"),100)}
+function matrixValue(m,i){return Number(m?.[String(i)]??m?.[i])}
+function detectRotation(tr){
+  const m=tr?.tkhd?.matrix;if(!m)return 0;
+  const a=matrixValue(m,0),b=matrixValue(m,1),c=matrixValue(m,3),d=matrixValue(m,4),e=.2;
+  if(Math.abs(a)<e&&Math.abs(d)<e){if(b>0&&c<0)return 90;if(b<0&&c>0)return 270}
+  if(a<0&&d<0)return 180;return 0;
+}
+function getDescription(tr){
+  const entry=tr?.mdia?.minf?.stbl?.stsd?.entries?.[0];
+  const box=entry&&(entry.hvcC||entry.avcC||entry.vpcC||entry.av1C);
+  if(!box)return null;
+  const ds=new DataStream(undefined,0,DataStream.BIG_ENDIAN);box.write(ds);
+  const u=new Uint8Array(ds.buffer,0,ds.position);
+  return u.length>8?u.slice(8):null;
+}
+function sampleChunk(i){
+  const s=samples[i];
+  return new EncodedVideoChunk({
+    type:isSync(s)?"key":"delta",
+    timestamp:ts(s),
+    duration:Math.round(Number(s.duration)*1e6/timescale),
+    data:new Uint8Array(fileBuf,Number(s.offset),Number(s.size))
+  });
+}
+function update(n){
+  current=n;
+  $("current") && ($("current").textContent=n);
+  const seconds=ts(presentationOrder[n])/1e6;
+  $("time") && ($("time").textContent=seconds.toFixed(6)+" s");
+  const tl=$("timeline");
+  if(tl){
+    tl.max=Math.max(0,total-1);
+    tl.value=n;
+    tl.disabled=true;
+  }
+  $("frameOverlay").textContent=`Frame ${n} / ${Math.max(0,total-1)} · ${seconds.toFixed(3)} s`;
+  window.dispatchEvent(new Event("magFrameChanged"));
+  $("timeCenter").textContent=`Frame ${n} · ${seconds.toFixed(3)} s`;
+  updateBufferInfo();
+}
+function trimFrameBuffer(){
+  if(!samples.length)return;
+  // Manteniamo un buffer limitato, ma durante una navigazione
+  // il frame richiesto è "protetto": non deve essere espulso
+  // prima che possa diventare il frame corrente.
+  while(frameBuffer.size>MAX_BUFFER){
+    const keys=[...frameBuffer.keys()];
+    let victim=null;
+
+    const behind=keys.filter(k=>k<current && k!==protectedFrame).sort((a,b)=>a-b);
+    if(behind.length) victim=behind[0];
+    else{
+      const ahead=keys.filter(k=>k>current && k!==protectedFrame).sort((a,b)=>b-a);
+      if(ahead.length) victim=ahead[0];
+    }
+
+    if(victim===null)break;
+    const b=frameBuffer.get(victim);
+    try{b.close()}catch(e){}
+    frameBuffer.delete(victim);
+  }
+}
+function updateBufferInfo(){
+  if(!samples.length){$("bufferInfo").textContent="Buffer: —";return}
+  trimFrameBuffer();
+  const keys=[...frameBuffer.keys()].sort((a,b)=>a-b);
+  const first=keys.length?keys[0]:"—";
+  const last=keys.length?keys[keys.length-1]:"—";
+  $("bufferInfo").textContent=
+    `Buffer: ${keys.length} frame | ${first}→${last} | decodeCursor=${decodeCursor} | MAX=${MAX_BUFFER}`;
+}
+function drawBitmap(bitmap){
+  const w=bitmap.width,h=bitmap.height;
+  const canvas=$("canvas");
+  if(rotation%180){canvas.width=h;canvas.height=w}
+  else{canvas.width=w;canvas.height=h}
+
+  const ctx=canvas.getContext("2d");
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.save();
+
+  // Il canvas resta fermo e occupa sempre il viewport.
+  // Zoom e pan vengono applicati ai pixel disegnati, non al rettangolo.
+  const wrap=$("canvasWrap");
+  // Scala effettiva con cui il canvas viene contenuto nel viewport
+  // (object-fit: contain). Convertiamo il pan da pixel schermo a
+  // coordinate interne del canvas usando lo stesso fattore su entrambi gli assi.
+  const fit=Math.min(
+    wrap.clientWidth/canvas.width,
+    wrap.clientHeight/canvas.height
+  ) || 1;
+  const portraitCanvasZoom = window.matchMedia &&
+    window.matchMedia("(orientation:portrait) and (max-width:600px)").matches;
+
+  // Portrait: lo zoom viene applicato al rettangolo canvas via CSS,
+  // così canvas e immagine crescono insieme. Landscape mantiene
+  // lo zoom interno già presente nella 2.2.3.
+  if(portraitCanvasZoom){
+    ctx.translate(canvas.width/2, canvas.height/2);
+  }else{
+    ctx.translate(canvas.width/2 + panX/fit, canvas.height/2 + panY/fit);
+    ctx.scale(zoom,zoom);
+  }
+  ctx.rotate(rotation*Math.PI/180);
+  ctx.drawImage(bitmap,-w/2,-h/2);
+  ctx.restore();
+
+  applyCanvasTransform();
+  updateZoomUI();
+}
+function updateZoomUI(){
+  const z=$("zoomReadout");
+  if(z)z.textContent=Math.round(zoom*100)+"%";
+}
+
+/* TEST v0.4 — canvas zoom in portrait, contenuto zoom in landscape.
+ * Le versioni BASE_STABILE restano invariate.
+ * Il viewport conserva il comportamento iniziale a 100%.
+ * In portrait il canvas viene ingrandito via CSS insieme all'immagine.
+ * In landscape resta attivo lo zoom interno della versione 2.2.3.
+ */
+function updateViewportForZoom(){
+  const wrap=$("canvasWrap");
+  if(!wrap)return;
+
+  // In landscape il viewport resta sempre esteso a tutta l'area disponibile.
+  // Lo zoom ingrandisce solo il canvas al suo interno: non deve ridurre o
+  // modificare l'altezza del rettangolo che lo contiene.
+  if(window.matchMedia && window.matchMedia("(orientation:landscape) and (max-height:600px)").matches){
+    wrap.style.height="100dvh";
+    wrap.style.maxHeight="none";
+    return;
+  }
+
+  if(zoom<=1){
+    wrap.style.height="58vh";
+    wrap.style.maxHeight="620px";
+    return;
+  }
+
+  // Crescita progressiva: 58vh a 100% fino a circa 88vh a 3x.
+  const extra=Math.min(1,Math.max(0,(zoom-1)/2));
+  const vh=58+30*extra;
+  wrap.style.height=`${vh}vh`;
+  wrap.style.maxHeight="none";
+}
+
+function applyCanvasTransform(){
+  const canvas=$("canvas");
+  if(!canvas)return;
+
+  const portraitCanvasZoom = window.matchMedia &&
+    window.matchMedia("(orientation:portrait) and (max-width:600px)").matches;
+
+  if(portraitCanvasZoom){
+    // In portrait ingrandiamo il canvas completo, non soltanto i pixel
+    // disegnati al suo interno. Il pan resta espresso in pixel schermo.
+    canvas.style.transform=`translate(${panX}px, ${panY}px) scale(${zoom})`;
+  }else{
+    // In landscape conserviamo la gestione interna dello zoom della 2.2.3.
+    canvas.style.transform="none";
+  }
+}
+
+function resetView(){
+  zoom=1;panX=0;panY=0;
+  updateViewportForZoom();
+  applyCanvasTransform();
+  if(frameBuffer.has(current))drawBitmap(frameBuffer.get(current));
+  updateZoomUI();
+}
+function setZoom(next){
+  zoom=Math.max(1,Math.min(5,next));
+  if(zoom===1){panX=0;panY=0}
+  updateViewportForZoom();
+  clampPan();
+  applyCanvasTransform();
+  if(frameBuffer.has(current))drawBitmap(frameBuffer.get(current));
+}
+function clampPan(){
+  const c=$("canvas"),wrap=$("canvasWrap");
+  if(!c||!wrap)return;
+
+  // Dimensioni effettive dell'immagine contenuta nel canvas,
+  // rapportate al viewport visibile.
+  const canvasW=c.width,canvasH=c.height;
+  const fit=Math.min(wrap.clientWidth/canvasW,wrap.clientHeight/canvasH);
+  const imageW=canvasW*fit*zoom;
+  const imageH=canvasH*fit*zoom;
+  const maxX=Math.max(0,(imageW-wrap.clientWidth)/2);
+  const maxY=Math.max(0,(imageH-wrap.clientHeight)/2);
+  panX=Math.max(-maxX,Math.min(maxX,panX));
+  panY=Math.max(-maxY,Math.min(maxY,panY));
+}
+
+// Pinch a due dita con mantenimento del punto osservato.
+const activeCanvasPointers = new Map();
+let pinchStart = null;
+
+function pointerDistance(a,b){
+  return Math.hypot(b.x-a.x,b.y-a.y);
+}
+function pointerMidpoint(a,b){
+  return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+}
+function beginPinch(){
+  const points=[...activeCanvasPointers.values()];
+  if(points.length<2){pinchStart=null;return;}
+  const wrap=$("canvasWrap").getBoundingClientRect();
+  const mid=pointerMidpoint(points[0],points[1]);
+  pinchStart={
+    distance:Math.max(1,pointerDistance(points[0],points[1])),
+    zoom,
+    midpoint:{x:mid.x-wrap.left,y:mid.y-wrap.top},
+    panX,panY
+  };
+  dragging=false;
+}
+function applyPinchPoints(points, start){
+  if(!start || points.length<2)return;
+  const distance=pointerDistance(points[0],points[1]);
+  const nextZoom=Math.max(1,Math.min(5,start.zoom*distance/start.distance));
+  const wrap=$("canvasWrap").getBoundingClientRect();
+  const mid=pointerMidpoint(points[0],points[1]);
+  /*
+   * MODIFICA: 30/11/2026 - 17:23
+   * DESCRIZIONE: usa width e height del DOMRect per calcolare il centro del viewport.
+   * MOTIVO: getBoundingClientRect() non espone clientWidth/clientHeight; i valori
+   * undefined rendevano non validi panX/panY durante il pinch.
+   */
+  const mx=mid.x-wrap.left-wrap.width/2;
+  const my=mid.y-wrap.top-wrap.height/2;
+  // Coordinate del viewport fotografate all'inizio del gesto:
+  // non dipendono da variazioni di layout durante il pinch.
+  panX=mx-((start.midpoint.x-start.width/2-start.panX)/start.zoom)*nextZoom;
+  panY=my-((start.midpoint.y-start.height/2-start.panY)/start.zoom)*nextZoom;
+  zoom=nextZoom;
+  if(zoom===1){panX=0;panY=0}
+  clampPan();
+  applyCanvasTransform();
+  if(frameBuffer.has(current))drawBitmap(frameBuffer.get(current));
+}
+function makePinchStart(points){
+  const wrap=$("canvasWrap").getBoundingClientRect();
+  const mid=pointerMidpoint(points[0],points[1]);
+  return {
+    distance:Math.max(1,pointerDistance(points[0],points[1])),
+    zoom,panX,panY,
+    midpoint:{x:mid.x-wrap.left,y:mid.y-wrap.top},
+    width:wrap.width,height:wrap.height
+  };
+}
+
+// Mouse/pen: Pointer Events. Il touch mobile viene gestito dai Touch Events
+// per evitare la perdita del secondo contatto su alcuni browser Android.
+// Gestione unificata Pointer Events per mouse, penna e touch Android.
+function canvasPointerDown(e){
+  if(!samples.length)return;
+  if(e.pointerType==="touch"){
+    e.preventDefault();
+    activeCanvasPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    try{$("canvasWrap").setPointerCapture(e.pointerId)}catch(_){}
+    const points=[...activeCanvasPointers.values()];
+    if(points.length>=2){
+      pinchStart=makePinchStart(points.slice(0,2));
+      dragging=false;
+    }else{
+      dragging=true;dragX=e.clientX;dragY=e.clientY;
+    }
+    return;
+  }
+  dragging=true;dragX=e.clientX;dragY=e.clientY;
+}
+function canvasPointerMove(e){
+  if(e.pointerType==="touch"){
+    if(!activeCanvasPointers.has(e.pointerId))return;
+    e.preventDefault();
+    activeCanvasPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const points=[...activeCanvasPointers.values()].slice(0,2);
+    if(points.length>=2){
+      if(!pinchStart)pinchStart=makePinchStart(points);
+      applyPinchPoints(points,pinchStart);
+    }else if(points.length===1 && dragging){
+      panX+=e.clientX-dragX;panY+=e.clientY-dragY;
+      dragX=e.clientX;dragY=e.clientY;
+      clampPan();
+      if(frameBuffer.has(current))drawBitmap(frameBuffer.get(current));
+    }
+    return;
+  }
+  if(!dragging)return;
+  panX+=e.clientX-dragX;panY+=e.clientY-dragY;
+  dragX=e.clientX;dragY=e.clientY;
+  clampPan();
+  if(frameBuffer.has(current))drawBitmap(frameBuffer.get(current));
+}
+function canvasPointerUp(e){
+  if(e.pointerType==="touch"){
+    activeCanvasPointers.delete(e.pointerId);
+    const points=[...activeCanvasPointers.values()].slice(0,2);
+    if(points.length>=2){
+      pinchStart=makePinchStart(points);
+      dragging=false;
+    }else{
+      pinchStart=null;
+      if(points.length===1){
+        dragging=true;
+        const p=points[0];dragX=p.x;dragY=p.y;
+      }else{
+        dragging=false;
+        updateViewportForZoom();clampPan();applyCanvasTransform();
+        if(frameBuffer.has(current))drawBitmap(frameBuffer.get(current));
+      }
+    }
+    return;
+  }
+  dragging=false;
+}
+function canvasDoubleTap(){
+  resetView();
+}
+
+function closeDecoder(){
+  if(decoder){try{decoder.close()}catch(e){}}
+  decoder=null;
+  decodeCursor=-1;
+  outputPromises.clear();
+}
+function clearFrameBuffer(){
+  for(const b of frameBuffer.values()){try{b.close()}catch(e){}}
+  frameBuffer.clear();
+  updateBufferInfo();
+}
+function waitForDecodeIdle(timeout=12000){
+  const t0=performance.now();
+  return new Promise((resolve,reject)=>{
+    const tick=()=>{
+      if(!decodeLock){resolve();return}
+      if(performance.now()-t0>timeout){
+        reject(Error("Timeout attesa fine decodifica precedente."));
+        return;
+      }
+      setTimeout(tick,5);
+    };
+    tick();
+  });
+}
+function waitForFrame(i,timeout=8000){
+  if(frameBuffer.has(i))return Promise.resolve(frameBuffer.get(i));
+  const t0=performance.now();
+  return new Promise((resolve,reject)=>{
+    const tick=()=>{
+      if(frameBuffer.has(i)){resolve(frameBuffer.get(i));return}
+      if(performance.now()-t0>timeout){
+        reject(Error(`Timeout attesa frame ${i}. Buffer=${frameBuffer.size}, decodeCursor=${decodeCursor}`));
+        return;
+      }
+      setTimeout(tick,5);
+    };
+    tick();
+  });
+}
+async function ensureDecoder(){
+  if(decoder)return;
+  const support=await VideoDecoder.isConfigSupported(config);
+  if(!support.supported)throw Error("VideoDecoder non supportato.");
+  decoder=new VideoDecoder({
+    output(frame){
+      const indexByTs=tsToIndex.get(Number(frame.timestamp));
+      if(indexByTs===undefined){frame.close();return}
+      createImageBitmap(frame).then(bitmap=>{
+        const old=frameBuffer.get(indexByTs);
+        if(old)try{old.close()}catch(e){}
+        frameBuffer.set(indexByTs,bitmap);
+        trimFrameBuffer();
+        updateBufferInfo();
+      }).catch(e=>{
+        $("status").textContent="Errore ImageBitmap: "+e.message;
+      }).finally(()=>{try{frame.close()}catch(e){}});
+    },
+    error(e){
+      $("status").textContent="ERRORE decoder: "+(e?.message||e);
+    }
+  });
+  decoder.configure(support.config);
+}
+let tsToIndex=new Map();
+
+async function decodeRangeForward(endP){
+  endP=Math.min(endP,total-1);
+  if(decodeLock)await waitForDecodeIdle();
+  const endS=pIndexToSampleIndex[endP];
+  if(decodeCursor>=endS)return;
+  decodeLock=true;
+  try{
+    await ensureDecoder();
+    const start=Math.max(0,decodeCursor+1);
+    for(let sIndex=start;sIndex<=endS;sIndex++){
+      decoder.decode(sampleChunk(sIndex));
+      decodeCursor=sIndex;
+    }
+    // Give the decoder a short scheduling window; no flush.
+    await new Promise(r=>setTimeout(r,0));
+  }finally{decodeLock=false}
+}
+async function seekReset(targetP,endP){
+  targetP=Math.max(0,Math.min(targetP,total-1));
+  endP=Math.max(targetP,Math.min(endP,total-1));
+
+  await waitForDecodeIdle();
+  protectedFrame=targetP;
+  closeDecoder();
+  clearFrameBuffer();
+  await ensureDecoder();
+
+  const targetS=pIndexToSampleIndex[targetP];
+  let startS=targetS;
+  while(startS>0&&!isSync(samples[startS]))startS--;
+  const endS=pIndexToSampleIndex[endP];
+  decodeCursor=startS-1;
+  for(let sIndex=startS;sIndex<=endS;sIndex++){
+    decoder.decode(sampleChunk(sIndex));
+    decodeCursor=sIndex;
+  }
+  await waitForFrame(targetP,10000);
+}
+async function prepareInitial(){
+  clearFrameBuffer();
+  closeDecoder();
+  await ensureDecoder();
+  let endP=Math.min(total-1,INITIAL_WINDOW);
+  const endS=pIndexToSampleIndex[endP];
+  let startS=0;
+  while(startS>0&&!isSync(samples[startS]))startS--;
+  decodeCursor=startS-1;
+  for(let sIndex=startS;sIndex<=endS;sIndex++){
+    decoder.decode(sampleChunk(sIndex));
+    decodeCursor=sIndex;
+  }
+  await waitForFrame(0,10000);
+  $("status").textContent=`Pronto: frame 0. Buffer iniziale in caricamento…`;
+}
+async function ensureAhead(target){
+  target=Math.min(target,total-1);
+  if(frameBuffer.has(target))return;
+
+  const targetS=pIndexToSampleIndex[target];
+  if(targetS>decodeCursor){
+    await decodeRangeForward(Math.min(total-1,target+BACKFILL_SIZE));
+    await waitForFrame(target,10000);
+    return;
+  }
+
+  await seekReset(target,Math.min(total-1,target+BACKFILL_SIZE));
+}
+async function maybeBackfill(){
+  if(!samples.length||backfillBusy||decodeLock)return;
+  const ahead=[];
+  const decodedMaxP=decodeCursor>=0&&decodeCursor<sampleToPresentationMap.length
+    ? sampleToPresentationMap[decodeCursor] : -1;
+  for(let p=current+1;p<=Math.min(total-1,decodedMaxP);p++){
+    if(frameBuffer.has(p))ahead.push(p);
+  }
+  if(ahead.length<=LOW_WATERMARK && decodeCursor<total-1){
+    backfillBusy=true;
+    try{
+      const end=Math.min(total-1,decodedMaxP+BACKFILL_SIZE);
+      await decodeRangeForward(end);
+    }finally{backfillBusy=false}
+  }
+}
+async function showFrame(n){
+  n=Math.max(0,Math.min(n,total-1));
+  protectedFrame=n;
+  $("status").textContent=`Caricamento frame ${n}…`;
+
+  try{
+    await ensureAhead(n);
+    const bitmap=await waitForFrame(n,10000);
+    drawBitmap(bitmap);
+    update(n);
+    $("status").textContent=`Frame ${n} caricato.`;
+  }finally{
+    // Una volta che current è aggiornato, il normale trim può riprendere.
+    protectedFrame=null;
+  }
+
+  void maybeBackfill();
+}
+async function navigationLoop(){
+  if(navigationBusy || !samples.length)return;
+
+  navigationBusy=true;
+  let ok=false;
+
+  try{
+    while(requestedTarget!==null){
+      const target=requestedTarget;
+      requestedTarget=null;
+
+      if(target!==current){
+        await showFrame(target);
+      }
+
+      // Una richiesta può essere considerata conclusa SOLO quando
+      // il frame richiesto è effettivamente quello visualizzato.
+      if(current===target){
+        ok=true;
+      }
+    }
+  }catch(e){
+    $("status").textContent="ERRORE navigazione: "+e.message;
+    ok=false;
+  }finally{
+    navigationBusy=false;
+
+    if(requestedTarget!==null)void navigationLoop();
+  }
+}
+function requestNavigation(target){
+  if(window.__markerInsertionLocked)return Promise.resolve(false);
+  if(!samples.length)return Promise.resolve(false);
+  target=Math.max(0,Math.min(target,total-1));
+  requestedTarget=target;
+  void navigationLoop();
+
+  // Se il frame è già visualizzato, la richiesta è immediatamente soddisfatta.
+  if(current===target && !navigationBusy && requestedTarget===null){
+    return Promise.resolve(true);
+  }
+
+  // Attesa reale: non dipende da navigationBusy e non può terminare
+  // prima che current sia effettivamente arrivato al target.
+  return new Promise(resolve=>{
+    const started=performance.now();
+    const timeout=12000;
+
+    const wait=()=>{
+      if(!samples.length){
+        resolve(false);
+        return;
+      }
+      if(current===target && requestedTarget===null && !navigationBusy){
+        resolve(true);
+        return;
+      }
+      if(performance.now()-started>timeout){
+        resolve(false);
+        return;
+      }
+      requestAnimationFrame(wait);
+    };
+    requestAnimationFrame(wait);
+  });
+}
+function requestStep(delta){
+  if(window.__markerInsertionLocked || !samples.length)return;
+  const base=requestedTarget!==null?requestedTarget:(current<0?0:current);
+  requestNavigation(base+delta);
+}
+async function playLoop(my){
+  if(!playing||my!==playToken)return;
+  const n=current<0?0:current+1;
+  if(n>=total){
+    playing=false;$("play").textContent="▶ Play";$("status").textContent="Fine video.";showLandscapeControls();return;
+  }
+  const t0=performance.now();
+  await showFrame(n);
+  if(!playing||my!==playToken)return;
+  const mediaDelta=(ts(presentationOrder[n])-ts(presentationOrder[n-1]))/1000;
+  const delay=Math.max(0,mediaDelta/speed-(performance.now()-t0));
+  setTimeout(()=>playLoop(my),delay);
+}
+function startHold(delta,button){
+  if(window.__markerInsertionLocked || !samples.length)return;
+  stopHold();
+
+  // Prev/Next diventano una modalità di navigazione separata dalla
+  // riproduzione: alla pressione il video va sempre in pausa.
+  if(playing){
+    playing=false;
+    playToken++;
+    $("play").textContent="▶ Play";
+    $("status").textContent="Pausa — navigazione frame.";
+  }
+
+  holdDelta=delta;
+  holdStarted=performance.now();
+
+  // Primo passo: esattamente un frame.
+  requestStep(delta);
+
+  holdTimer=setTimeout(()=>{
+    let lastRequest=0;
+
+    const tick=(now)=>{
+      if(!holdDelta)return;
+
+      const held=now-holdStarted;
+
+      // Più a lungo si tiene premuto, maggiore è il salto.
+      // Manteniamo comunque il primo tratto lento e preciso.
+      let step=1;
+      let interval=55;
+
+      if(held>=900){
+        step=2;
+        interval=50;
+      }
+      if(held>=1800){
+        step=4;
+        interval=45;
+      }
+      if(held>=3000){
+        step=8;
+        interval=40;
+      }
+      if(held>=5000){
+        step=12;
+        interval=35;
+      }
+
+      if(now-lastRequest>=interval){
+        requestStep(holdDelta*step);
+        lastRequest=now;
+      }
+
+      holdRAF=requestAnimationFrame(tick);
+    };
+
+    holdRAF=requestAnimationFrame(tick);
+  },350);
+}
+function stopHold(){
+  clearTimeout(holdTimer);holdTimer=null;
+  if(holdRAF)cancelAnimationFrame(holdRAF);
+  holdRAF=null;holdDelta=0;
+}
+document.addEventListener("selectstart",e=>{
+  if(e.target.closest&&e.target.closest("button"))e.preventDefault();
+});
+document.addEventListener("contextmenu",e=>{
+  if(e.target.closest&&e.target.closest("button"))e.preventDefault();
+});
+document.addEventListener("keydown",e=>{
+  if(!window.__markerInsertionLocked)return;
+  if(["ArrowLeft","ArrowRight"," ","Home","End"].includes(e.key)){
+    e.preventDefault();
+    e.stopImmediatePropagation();
+  }
+},true);
+
+$("file").addEventListener("change",()=>{
+  const file=$("file").files[0];
+  if(!file)return;
+  window.__magemSelectedFile = null;
+  window.__magemFolderFirstContext = null;
+  $("an").click();
+});
+$("an").onclick=async()=>{
+  const file=window.__magemSelectedFile || $("file").files[0];
+  if(!file){$("status").textContent="Seleziona una cartella e un video, oppure usa Scegli video.";return}
+  window.dispatchEvent(new Event("magemVideoSelectionStarted"));
+  stopHold();playing=false;playToken++;
+  closeDecoder();clearFrameBuffer();
+  $("status").textContent="Analisi…";
+  try{
+    fileObj=file;
+    fileBuf=await file.arrayBuffer();fileBuf.fileStart=0;
+    mp4=MP4Box.createFile();
+    mp4.onReady=async info=>{
+      const vt=info.videoTracks?.[0];
+      if(!vt)throw Error("Nessuna traccia video.");
+      track=mp4.getTrackById(vt.id);
+      samples=track.samples||[];
+      total=samples.length;
+      timescale=Number(vt.timescale||track.timescale);
+      description=getDescription(track);
+      if(!description)throw Error("hvcC non trovato.");
+      config={
+        codec:vt.codec,
+        codedWidth:Number(vt.video?.width||1920),
+        codedHeight:Number(vt.video?.height||1080),
+        description
+      };
+      const ok=await VideoDecoder.isConfigSupported(config);
+      if(!ok.supported)throw Error("HEVC non supportato.");
+      rotation=detectRotation(track);
+      // Costruiamo una separazione esplicita tra ordine di decodifica (sIndex/DTS)
+      // e ordine di presentazione (pIndex/CTS). Il decoder continua a ricevere
+      // i sample nell'ordine originale; il Player ragiona invece per pIndex.
+      presentationOrder=samples.map((s,sIndex)=>({
+        sIndex, cts:Number(s.cts), ctsMs:ts(s)/1e6, duration:Number(s.duration),
+        isKeyframe:isSync(s)
+      })).sort((a,b)=>(a.cts-b.cts)||(a.sIndex-b.sIndex))
+        .map((x,pIndex)=>({...x,pIndex}));
+      sampleToPresentationMap=new Array(total);
+      pIndexToSampleIndex=new Array(total);
+      for(const x of presentationOrder){
+        sampleToPresentationMap[x.sIndex]=x.pIndex;
+        pIndexToSampleIndex[x.pIndex]=x.sIndex;
+      }
+      // Timestamp CTS -> pIndex. In caso di collisione usiamo il primo indice;
+      // per questi file i CTS sono distinti.
+      tsToIndex=new Map();
+      for(const x of presentationOrder)tsToIndex.set(ts(samples[x.sIndex]),x.pIndex);
+
+      // Aggiorna i limiti temporali della timeline.
+      // Il tempo non viene ricavato da un FPS presunto, ma dai PTS/CTS
+      // reali dei sample MP4 già indicizzati.
+      if(total){
+        const startSec=ts(presentationOrder[0])/1e6;
+        const endSec=ts(presentationOrder[total-1])/1e6;
+        $("timeStart").textContent=startSec.toFixed(3)+" s";
+        $("timeEnd").textContent=endSec.toFixed(3)+" s";
+        $("timeCenter").textContent="Frame 0";
+      }
+
+      $("info").textContent=
+        `File: ${file.name}\nCodec: ${vt.codec}\n`+
+        `Risoluzione: ${config.codedWidth} × ${config.codedHeight}\n`+
+        `Sample: ${total}\nTimescale: ${timescale}\n`+
+        `hvcC: ${description.byteLength} byte\nRotazione: ${rotation}°\nOrdine Player: CTS (pIndex) / Decoder: DTS (sIndex)`;
+      await prepareInitial();
+      $("status").textContent="Pronto. Usa Prev/Next per navigare; tieni premuto per accelerare.";
+      await showFrame(0);
+      window.dispatchEvent(new Event("magVideoReady"));
+      showLandscapeControls();
+    };
+    mp4.onError=e=>{$("status").textContent="MP4Box: "+e};
+    mp4.appendBuffer(fileBuf);mp4.flush();
+  }catch(e){$("status").textContent="ERRORE: "+e.message}
+};
+
+$("play").onclick=async()=>{
+  flash($("play"));
+  if(window.__markerInsertionLocked || !samples.length)return;
+
+  if(playing){
+    playing=false;playToken++;
+    $("play").textContent="▶ Play";
+    $("status").textContent="Pausa.";
+    showLandscapeControls();
+    return;
+  }
+
+  const target = requestedTarget!==null
+    ? requestedTarget
+    : Number($("timeline").value);
+
+  // Se la posizione scelta non è ancora realmente visualizzata,
+  // aspettiamo senza richiedere un secondo click.
+  if(current!==target || requestedTarget!==null || navigationBusy){
+    $("status").textContent=`Posizionamento al frame ${target}…`;
+    const ok=await requestNavigation(target);
+
+    if(!samples.length || !ok || current!==target){
+      $("play").textContent="▶ Play";
+      return;
+    }
+  }
+
+  playing=true;
+  playToken++;
+  $("play").textContent="❚❚ Pausa";
+  $("status").textContent=`Play dal frame ${current}.`;
+  hideLandscapeControlsSoon();
+  playLoop(playToken);
+};
+$("next").addEventListener("pointerdown",e=>{
+  e.preventDefault();startHold(+1,$("next"));
+});
+$("prev").addEventListener("pointerdown",e=>{
+  e.preventDefault();startHold(-1,$("prev"));
+});
+["next","prev"].forEach(id=>{
+  $(id).addEventListener("pointerup",stopHold);
+  $(id).addEventListener("pointercancel",stopHold);
+  $(id).addEventListener("pointerleave",stopHold);
+});
+document.querySelectorAll("button[data-speed]").forEach(b=>{
+  b.onclick=()=>{
+    speed=Number(b.dataset.speed);
+    document.querySelectorAll("button[data-speed]").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+  };
+});
+document.querySelector('button[data-speed="1"]').classList.add("active");
+
+// Timeline: il trascinamento modifica la posizione solo al rilascio/change,
+// evitando di bombardare il motore durante lo spostamento.
+// La timeline è solo un indicatore di posizione.
+$("timeline").disabled=true;
+
+// Zoom/pan.
+$("zoomIn").onclick=()=>setZoom(zoom+0.25);
+$("zoomOut").onclick=()=>setZoom(zoom-0.25);
+$("zoomReset").onclick=resetView;
+
+$("canvasWrap").addEventListener("pointerdown",canvasPointerDown);
+$("canvasWrap").addEventListener("pointermove",canvasPointerMove);
+$("canvasWrap").addEventListener("pointerup",canvasPointerUp);
+$("canvasWrap").addEventListener("pointercancel",canvasPointerUp);
+$("canvasWrap").addEventListener("dblclick",canvasDoubleTap);
+
+$("canvasWrap").addEventListener("wheel",e=>{
+  e.preventDefault();
+  setZoom(zoom+(e.deltaY<0?0.25:-0.25));
+},{passive:false});
+
+updateZoomUI();
+updateViewportForZoom();
+window.addEventListener("resize",updateViewportForZoom);
+window.addEventListener("orientationchange",updateViewportForZoom);
+</script>
+<script src="./markers.js?v=29"></script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./service-worker.js", { scope: "./" })
+      .catch(error => console.warn("MAGem VideoLab: registrazione Service Worker non riuscita.", error));
+  });
+}
+</script>
+
+</body>
+</html>
