@@ -7,5 +7,12 @@
   "orientation": "any",
   "background_color": "#0d0f12",
   "theme_color": "#0d0f12",
-  "icons": []
+  "icons": [
+    {
+      "src": "./icon-preview.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
