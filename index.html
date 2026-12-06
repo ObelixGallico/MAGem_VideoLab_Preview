@@ -451,32 +451,53 @@ $("chooseFolderBtn").addEventListener("click", async () => {
   const showFolderStatus = message => {
     folderStatus.textContent = message;
     folderStatus.hidden = false;
+    folderStatus.setAttribute("role", "status");
+    folderStatus.setAttribute("aria-live", "polite");
   };
   if (!window.showDirectoryPicker) {
-    showFolderStatus("Questo browser non supporta la selezione diretta delle cartelle.");
+    showFolderStatus("ERRORE: questo browser non supporta la selezione diretta delle cartelle.");
     return;
   }
   let pickerPromise;
   try {
+    showFolderStatus("Apertura del selettore cartelle…");
     // Deve essere chiamato direttamente dal gesto dell'utente, prima di ogni await.
     pickerPromise = window.showDirectoryPicker({ mode: "readwrite" });
   } catch (error) {
-    showFolderStatus("Apertura cartella non riuscita: " + error.message);
+    showFolderStatus("ERRORE apertura selettore (" + (error.name || "Error") + "): " + error.message);
     return;
   }
   try {
     const handle = await pickerPromise;
+    showFolderStatus("Cartella selezionata. Richiesta autorizzazione di lettura e scrittura…");
     const permission = await handle.requestPermission({ mode: "readwrite" });
-    if (permission !== "granted") throw new Error("Autorizzazione di lettura/scrittura non concessa.");
+    if (permission !== "granted") {
+      throw new Error("Autorizzazione non concessa (risposta: " + permission + ").");
+    }
+    showFolderStatus("Autorizzazione ricevuta. Lettura del contenuto della cartella…");
     const found = [];
+    let scanned = 0;
+    let unreadable = 0;
     for await (const [name, entry] of handle.entries()) {
-      if (entry.kind !== "file" || !/\.(mp4|m4v|mov)$/i.test(name)) continue;
+      scanned++;
+      if (entry.kind !== "file" || !/\.(mp4|m4v|mov)$/i.test(name)) {
+        if (scanned % 10 === 0) {
+          showFolderStatus("Lettura cartella in corso… " + scanned + " elementi esaminati, " + found.length + " video trovati.");
+        }
+        continue;
+      }
+      showFolderStatus("Lettura video " + (found.length + 1) + "… " + name);
       try {
         const file = await entry.getFile();
         found.push({ name, file });
-      } catch (_) {}
+      } catch (fileError) {
+        unreadable++;
+        showFolderStatus("Un file video non è leggibile: " + name + " (" + (fileError.name || "Error") + ": " + fileError.message + "). Continuo…");
+      }
     }
-    if (!found.length) throw new Error("Nessun video MP4/M4V/MOV accessibile nella cartella selezionata.");
+    if (!found.length) {
+      throw new Error("Nessun video MP4/M4V/MOV accessibile. Elementi esaminati: " + scanned + "; file video non leggibili: " + unreadable + ".");
+    }
     selectedFolderHandle = handle;
     folderVideoFiles = new Map(found.map(item => [item.name, item.file]));
     const select = $("folderVideoSelect");
@@ -491,10 +512,14 @@ $("chooseFolderBtn").addEventListener("click", async () => {
     select.hidden = false;
     $("openFolderVideoBtn").hidden = false;
     $("chooseFolderBtn").hidden = true;
-    showFolderStatus(found.length + " video trovati. Scegli quello da aprire.");
+    showFolderStatus(found.length + " video trovati su " + scanned + " elementi esaminati. Scegli quello da aprire." + (unreadable ? " File non leggibili: " + unreadable + "." : ""));
   } catch (error) {
-    if (error.name === "AbortError") return;
-    showFolderStatus("Selezione cartella non riuscita: " + error.message);
+    const detail = (error.name || "Error") + (error.message ? ": " + error.message : "");
+    if (error.name === "AbortError") {
+      showFolderStatus("OPERAZIONE ANNULLATA (AbortError). La selezione della cartella è stata interrotta.");
+      return;
+    }
+    showFolderStatus("ERRORE durante la selezione/lettura della cartella — " + detail);
   }
 });
 
