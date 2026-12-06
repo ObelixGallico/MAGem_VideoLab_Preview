@@ -443,6 +443,15 @@ const $=id=>document.getElementById(id);
  * Il riferimento cartella/nome viene passato al modulo marker per caricare il JSON
  * senza scandire e calcolare l'hash di tutti i video presenti.
  */
+/*
+ * MODIFICA: 06/12/2026 - 01:15 (CET)
+ * DESCRIZIONE: aggiunge messaggi di stato e diagnostica visibile al flusso
+ *              di selezione cartella, autorizzazione e lettura dei video;
+ *              segnala file non leggibili ed errori, incluso AbortError.
+ * MOTIVO: individuare il punto di interruzione osservato durante il collaudo
+ *         su Samsung S24 / Chrome, senza procedere con correzioni funzionali
+ *         non ancora supportate da evidenze.
+ */
 let folderVideoFiles = new Map();
 let selectedFolderHandle = null;
 
