@@ -139,4 +139,33 @@ export async function writeMAGemId(file, requestedId = null, onProgress = () => 
   return { file: resultFile, magemId, changed: true, metadata: outputMetadata };
 }
 
+
+/*
+ * MODIFICA: 07/12/2026 - 20:21 (Europe/Rome)
+ * DESCRIZIONE: aggiunge la lettura del MAGem_ID già presente nei metadati MP4.
+ * MOTIVO: consentire al VideoLab di verificare la corrispondenza fra identità MP4 e JSON
+ *         senza generare un nuovo identificativo a ogni caricamento.
+ */
+export async function readMAGemId(file, onProgress = () => {}) {
+  if (!(file instanceof File)) throw new TypeError("È necessario un file MP4.");
+  const ffmpeg = await getFFmpeg(onProgress);
+  const inputName = "magem-read-input.mp4";
+  try { await ffmpeg.deleteFile(inputName); } catch (_) {}
+  try {
+    const inputBytes = new Uint8Array(await file.arrayBuffer());
+    await ffmpeg.writeFile(inputName, inputBytes);
+    onProgress("Lettura del MAGem_ID nei metadati MP4…");
+    const metadata = await extractMetadata(ffmpeg, inputName);
+    const value = metadata.MAGem_ID || metadata.magem_id || null;
+    if (value !== null && !/^\d{8}_\d{6}$/.test(value)) {
+      throw new Error("Il MAGem_ID presente nei metadati MP4 non rispetta il formato previsto.");
+    }
+    return value;
+  } finally {
+    try { await ffmpeg.deleteFile(inputName); } catch (_) {}
+    try { await ffmpeg.deleteFile("magem-metadata.txt"); } catch (_) {}
+  }
+}
+
 export { makeMAGemId };
+
