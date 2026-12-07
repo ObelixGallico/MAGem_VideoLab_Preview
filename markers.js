@@ -357,6 +357,13 @@
   }
 
   async function saveJSON() {
+    /*
+     * MODIFICA: 07/12/2026 - 21:35
+     * DESCRIZIONE: rende visibile il messaggio di stato all'avvio del salvataggio JSON e durante le operazioni sui metadati.
+     * MOTIVO: l'elemento markerStatus era nascosto e gli aggiornamenti di avanzamento ed errore non erano visibili all'utente.
+     */
+    $m("markerStatus").hidden = false;
+    $m("markerStatus").textContent = "Preparazione del salvataggio JSON…";
     let video = identity();
     if (!video) {
       $m("markerStatus").textContent = "Carica prima un video.";
