@@ -1,14 +1,19 @@
-const CACHE_NAME = "magem-videolab-preview-magem-id-v6";
-const CACHE_PREFIX = "magem-videolab-preview-";
 /*
- * MODIFICA: 07/12/2026 - 21:45 (Europe/Rome)
- * DESCRIZIONE: invalida la cache PWA precedente e include i moduli marcatori e MP4 metadata aggiornati.
- * MOTIVO: evitare che le installazioni esistenti riutilizzino script precedenti o restino senza il modulo metadata.
+ * MODIFICA: 08/12/2026 - 00:17
+ * DESCRIZIONE: aggiorna la cache DEV e precache il modulo MAGem_ID insieme ai moduli marker aggiornati.
+ * MOTIVO: evitare che la PWA utilizzi script precedenti dopo l'aggiornamento dell'architettura v0.2.
+ */
+const CACHE_NAME = "magem-videolab-root-2.4-architecture-v02-dev-13";
+const CACHE_PREFIX = "magem-videolab-root-";
+/*
+ * MODIFICA: 30/11/2026 - 19:40
+ * DESCRIZIONE: rinnova la cache PWA per la revisione portrait e precache il modulo marcatori con la stessa query usata dall'app.
+ * MOTIVO: assicurare l'aggiornamento dell'app shell e del modulo marcatori nelle installazioni esistenti.
  */
 const APP_SHELL = [
   "./index.html",
-  "./markers.js?v=34",
-  "./mp4-metadata.js",
+  "./mp4-magem-id.js?v=3",
+  "./markers.js?v=28",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png"
