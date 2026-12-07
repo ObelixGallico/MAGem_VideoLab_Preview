@@ -1,4 +1,4 @@
-const CACHE_NAME = "magem-videolab-preview-magem-id-v5";
+const CACHE_NAME = "magem-videolab-preview-magem-id-v6";
 const CACHE_PREFIX = "magem-videolab-preview-";
 /*
  * MODIFICA: 07/12/2026 - 21:45 (Europe/Rome)
@@ -7,7 +7,7 @@ const CACHE_PREFIX = "magem-videolab-preview-";
  */
 const APP_SHELL = [
   "./index.html",
-  "./markers.js?v=33",
+  "./markers.js?v=34",
   "./mp4-metadata.js",
   "./manifest.webmanifest",
   "./icon-192.png",
