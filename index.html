@@ -528,19 +528,21 @@ $("openFolderVideoBtn").addEventListener("click", async () => {
   }
   try {
     const [selectedFileHandle] = await pickerPromise;
-    const authorizedEntry = await selectedFolderHandle.getFileHandle(selectedFileHandle.name);
-    if (typeof authorizedEntry.isSameEntry !== "function" ||
-        !await authorizedEntry.isSameEntry(selectedFileHandle)) {
-      throw new Error("Il file selezionato non appartiene alla cartella autorizzata.");
-    }
+    /*
+     * MODIFICA: 07/12/2026 - 22:05
+     * DESCRIZIONE: usa il nome scelto nel selettore per aprire il video direttamente dalla cartella autorizzata.
+     * MOTIVO: su Android/Chrome isSameEntry può non riconoscere come identici due handle SAF riferiti allo stesso file; l'apertura tramite selectedFolderHandle evita il confronto non affidabile e mantiene l'accesso confinato alla cartella autorizzata.
+     */
+    const selectedName = selectedFileHandle.name;
+    const authorizedEntry = await selectedFolderHandle.getFileHandle(selectedName);
     const file = await authorizedEntry.getFile();
     window.__magemSelectedFile = file;
     window.__magemId = null;
     window.__magemFolderFirstContext = {
       handle: selectedFolderHandle,
-      fileName: selectedFileHandle.name
+      fileName: selectedName
     };
-    status.textContent = "Apertura di " + selectedFileHandle.name + "…";
+    status.textContent = "Apertura di " + selectedName + "…";
     status.hidden = false;
     $("an").click();
   } catch (error) {
