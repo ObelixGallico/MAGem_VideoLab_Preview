@@ -373,8 +373,19 @@
       if (!directoryHandle) throw new Error("La cartella autorizzata non è disponibile. Premi «Apri cartella» e seleziona il video.");
       const permission = await directoryHandle.queryPermission({ mode: "readwrite" });
       if (permission !== "granted") throw new Error("Autorizzazione scaduta. Premi «Apri cartella» per autorizzarla nuovamente.");
-      if (!videoHashPromise) throw new Error("Impronta SHA-256 non ancora disponibile.");
-      let hash = await videoHashPromise;
+      /*
+       * MODIFICA: 07/12/2026 - 22:45
+       * DESCRIZIONE: recupera l'impronta SHA-256 al momento del salvataggio se il calcolo iniziale non ha prodotto un risultato.
+       * MOTIVO: su dispositivi mobili il calcolo asincrono iniziale può fallire o non risultare disponibile; il salvataggio riprova sui byte del file selezionato e mostra l'eventuale errore effettivo.
+       */
+      let hash;
+      if (videoHashPromise) hash = await videoHashPromise;
+      if (!hash) {
+        $m("markerStatus").textContent = "Calcolo impronta SHA-256 del video…";
+        hash = await calculateVideoSHA256(await fileObj.arrayBuffer());
+        videoHashPromise = Promise.resolve(hash);
+        videoSha256 = hash;
+      }
       if (!hash || !fileBuf) throw new Error("Impossibile verificare l'identità del video.");
       const preMetadataHash = hash;
       const jsonName = directoryVideoFileName.replace(/\.[^.]+$/, "") + ".marks.json";
