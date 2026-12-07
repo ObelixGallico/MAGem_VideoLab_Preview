@@ -1,18 +1,13 @@
+const CACHE_NAME = "magem-videolab-preview-magem-id-v2";
+const CACHE_PREFIX = "magem-videolab-preview-";
 /*
- * MODIFICA: 06/12/2026
- * DESCRIZIONE: crea una cache PWA isolata per il flusso sperimentale di selezione cartella prima del video.
- * MOTIVO: consentire il collaudo del nuovo flusso senza riutilizzare risorse PWA memorizzate dalle versioni precedenti.
- */
-const CACHE_NAME = "magem-videolab-preview-magem-id-v1";
-const CACHE_PREFIX = "magem-videolab-root-";
-/*
- * MODIFICA: 30/11/2026 - 19:40
- * DESCRIZIONE: rinnova la cache PWA per il modulo marcatori con supporto all'identità SHA-256 e aggiorna la relativa query.
- * MOTIVO: evitare che le installazioni esistenti continuino a utilizzare il modulo marcatori precedente.
+ * MODIFICA: 07/12/2026 - 21:45 (Europe/Rome)
+ * DESCRIZIONE: invalida la cache PWA precedente e include i moduli marcatori e MP4 metadata aggiornati.
+ * MOTIVO: evitare che le installazioni esistenti riutilizzino script precedenti o restino senza il modulo metadata.
  */
 const APP_SHELL = [
   "./index.html",
-  "./markers.js?v=29",
+  "./markers.js?v=31",
   "./mp4-metadata.js",
   "./manifest.webmanifest",
   "./icon-192.png",
