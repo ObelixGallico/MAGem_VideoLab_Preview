@@ -107,11 +107,13 @@
 
   function updateMarkerControls() {
     const save = $m("saveMarkers");
+    const load = $m("loadMarkersBtn");
     const previous = $m("markPrev");
     const next = $m("markNext");
     const button = $m("markersBtn");
 
     if (save) save.hidden = !markersDirty;
+    if (load) load.hidden = jsonLoaded;
     const hasMarkers = state.items.length > 0;
     if (previous) previous.hidden = !hasMarkers;
     if (next) next.hidden = !hasMarkers;
@@ -508,23 +510,36 @@
       const expected = identity();
 
       if (!expected) throw Error("Carica prima il video.");
-      if (!videoHashPromise) throw Error("Impronta SHA-256 non disponibile.");
-      expected.sha256 = knownHash || await videoHashPromise;
+      const isV2 = data.schemaVersion === 2;
+      const isV3 = data.schemaVersion === 3;
 
       if (
-        ((data.video?.MAGem_ID || null) !== (magemId || null)) ||
         data.format !== "MAGem-VideoLab-Markers" ||
-        data.schemaVersion !== 3 ||
+        (!isV2 && !isV3) ||
         !data.video ||
         !Array.isArray(data.markers)
       ) {
-        throw Error("Formato JSON non riconosciuto: è richiesto lo schema v3 con SHA-256.");
+        throw Error("Formato JSON non riconosciuto: sono supportati gli schemi v2 e v3.");
       }
 
-      for (const key of [
-        "fileSize", "frameCount",
-        "timescale", "firstPts", "lastPts", "sha256"
-      ]) {
+      /*
+       * MODIFICA: 07/12/2026 - 23:20
+       * DESCRIZIONE: ripristina l'importazione manuale dei JSON schema v2 della release stabile e mantiene il caricamento schema v3.
+       * MOTIVO: la gestione automatica della cartella non deve eliminare la funzione di importazione browser già disponibile nella 2.3; i JSON v2 vengono verificati con i campi identificativi originari, senza convertirli automaticamente.
+       */
+      const keys = isV2
+        ? ["fileName", "fileSize", "frameCount", "timescale", "firstPts", "lastPts"]
+        : ["fileSize", "frameCount", "timescale", "firstPts", "lastPts", "sha256"];
+
+      if (isV3) {
+        if (!videoHashPromise) throw Error("Impronta SHA-256 non disponibile.");
+        expected.sha256 = knownHash || await videoHashPromise;
+        if ((data.video?.MAGem_ID || null) !== (magemId || null)) {
+          throw Error("Il JSON non corrisponde al MAGem_ID del video.");
+        }
+      }
+
+      for (const key of keys) {
         if (data.video[key] !== expected[key]) {
           throw Error("Il JSON non corrisponde al video: " + key);
         }
@@ -810,6 +825,8 @@
       <textarea id="markerNote" maxlength="1000" readonly placeholder="Nota del Marker"></textarea>
       <div class="markerButtons">
         <button id="saveMarkers" type="button" hidden>Salva JSON</button>
+        <button id="loadMarkersBtn" type="button">Carica JSON</button>
+        <input id="loadMarkersFile" type="file" accept=".json,application/json" style="display:none">
       </div>
       <div id="folderStatus" class="markerHint">La cartella autorizzata viene riconosciuta automaticamente quando carichi il video.</div>
 
@@ -867,6 +884,12 @@
     $m("addMarker").onclick = () => insertionActive ? saveMarker() : beginMarker();
     $m("cancelMarker").onclick = cancelMarker;
     $m("saveMarkers").onclick = saveJSON;
+    $m("loadMarkersBtn").onclick = () => $m("loadMarkersFile").click();
+    $m("loadMarkersFile").onchange = event => {
+      const file = event.target.files?.[0];
+      if (file) void loadJSON(file);
+      event.target.value = "";
+    };
 
     markPrev.onclick = () => navigateMarker(-1);
     markNext.onclick = () => navigateMarker(1);
