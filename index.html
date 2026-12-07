@@ -1,4 +1,19 @@
+<!--
+ * MODIFICA: 07/12/2026 - 21:42 (Europe/Rome)
+ * DESCRIZIONE: elimina l'enumerazione dei video e apre il selettore del singolo file
+ *              direttamente nella cartella autorizzata; il riferimento del file viene
+ *              verificato con isSameEntry prima di caricarlo nel Player.
+ * MOTIVO: scrivere MP4 e JSON nella cartella scelta senza scandire tutti i video.
+-->
 <!doctype html>
+<!--
+ * MODIFICA: 07/12/2026 - 20:24 (Europe/Rome)
+ * DESCRIZIONE: la selezione della cartella enumera soltanto i nomi dei video; il contenuto viene
+ *              letto esclusivamente dopo la scelta del singolo filmato.
+ * MOTIVO: evitare la lettura preventiva di tutti i file e allineare la generazione MAGem_ID
+ *         alla prima scrittura del JSON marker.
+-->
+
 <html lang="it">
 <head>
 <meta charset="utf-8">
@@ -260,7 +275,6 @@ input[type=number]{width:92px;background:#111418;color:#fff;border:1px solid #5d
    ========================================================== */
 @media (orientation:portrait) and (max-width:600px){
   .headerFile{display:none !important}
-  #folderVideoSelect{max-width:105px !important;padding:4px !important;font-size:10px}
   #openFolderVideoBtn{min-height:27px;padding:3px 6px;font-size:10px}
   #chooseFolderBtn{min-height:27px;padding:3px 6px;font-size:10px}
   #folderPickerStatus{top:43px !important;font-size:10px}
@@ -357,8 +371,8 @@ input[type=number]{width:92px;background:#111418;color:#fff;border:1px solid #5d
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="MAGem VideoLab">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="./icon-preview.svg">
-<link rel="apple-touch-icon" href="./icon-preview.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 
 </head>
 <body>
@@ -368,9 +382,7 @@ input[type=number]{width:92px;background:#111418;color:#fff;border:1px solid #5d
     <span id="buildVersion" aria-label="Versione sperimentale">v2.3 · TEST MAGem_ID</span>
   </div>
   <button id="chooseFolderBtn" type="button" class="fileBtn">Apri cartella</button>
-  <select id="folderVideoSelect" aria-label="Video nella cartella" hidden style="max-width:145px;background:#191c21;color:#fff;border:1px solid #646b74;border-radius:7px;padding:6px"></select>
-  <button id="openFolderVideoBtn" type="button" hidden>Apri video</button>
-  <button id="writeMAGemIdBtn" type="button" hidden>Scrivi MAGem_ID</button>
+  <button id="openFolderVideoBtn" type="button" hidden>Scegli video nella cartella</button>
   <div class="headerFile">
     <input id="file" type="file" accept="video/mp4,video/*">
     <label for="file" class="fileBtn">Scegli video</label>
@@ -441,13 +453,12 @@ input[type=number]{width:92px;background:#111418;color:#fff;border:1px solid #5d
 const $=id=>document.getElementById(id);
 
 /*
- * SPERIMENTAZIONE folder-first:
- * la cartella viene scelta prima del video; il File viene ricavato dal relativo
- * FileSystemFileHandle, così file.name corrisponde al nome esposto nella cartella.
- * Il riferimento cartella/nome viene passato al modulo marker per caricare il JSON
- * senza scandire e calcolare l'hash di tutti i video presenti.
+ * MODIFICA: 07/12/2026 - 21:42 (Europe/Rome)
+ * DESCRIZIONE: la cartella viene autorizzata prima; il singolo video viene scelto
+ *              con showOpenFilePicker avviato direttamente in quella cartella.
+ * MOTIVO: ottenere il FileSystemFileHandle del solo video scelto senza enumerare
+ *         o scandire gli altri elementi della cartella.
  */
-let folderVideoFiles = new Map();
 let selectedFolderHandle = null;
 
 $("chooseFolderBtn").addEventListener("click", async () => {
@@ -472,107 +483,74 @@ $("chooseFolderBtn").addEventListener("click", async () => {
     const handle = await pickerPromise;
     const permission = await handle.requestPermission({ mode: "readwrite" });
     if (permission !== "granted") throw new Error("Autorizzazione di lettura/scrittura non concessa.");
-    const found = [];
-    for await (const [name, entry] of handle.entries()) {
-      if (entry.kind !== "file" || !/\.(mp4|m4v|mov)$/i.test(name)) continue;
-      try {
-        const file = await entry.getFile();
-        found.push({ name, file });
-      } catch (_) {}
-    }
-    if (!found.length) throw new Error("Nessun video MP4/M4V/MOV accessibile nella cartella selezionata.");
     selectedFolderHandle = handle;
-    folderVideoFiles = new Map(found.map(item => [item.name, item.file]));
-    const select = $("folderVideoSelect");
-    select.replaceChildren();
-    found.sort((a,b) => a.name.localeCompare(b.name, undefined, { numeric:true }));
-    for (const item of found) {
-      const option = document.createElement("option");
-      option.value = item.name;
-      option.textContent = item.name;
-      select.append(option);
-    }
-    select.hidden = false;
-    $("openFolderVideoBtn").hidden = false;
     $("chooseFolderBtn").hidden = true;
-    showFolderStatus(found.length + " video trovati. Scegli quello da aprire.");
+    $("openFolderVideoBtn").hidden = false;
+    showFolderStatus("Cartella autorizzata. Scegli il singolo video da aprire.");
+
   } catch (error) {
     if (error.name === "AbortError") return;
     showFolderStatus("Selezione cartella non riuscita: " + error.message);
   }
 });
 
-$("openFolderVideoBtn").addEventListener("click", () => {
-  const fileName = $("folderVideoSelect").value;
-  const file = folderVideoFiles.get(fileName);
-  if (!file || !selectedFolderHandle) {
-    $("folderPickerStatus").textContent = "Seleziona prima un video valido.";
-    $("folderPickerStatus").hidden = false;
-    return;
-  }
-  window.__magemSelectedFile = file;
-  window.__magemId = null;
-  window.__magemFolderFirstContext = { handle: selectedFolderHandle, fileName };
-  $("writeMAGemIdBtn").hidden = false;
-  $("folderPickerStatus").textContent = "Apertura di " + fileName + "…";
-  $("folderPickerStatus").hidden = false;
-  $("an").click();
-});
-
- /*
-  * MODIFICA: 07/12/2026 - 19:16 (Europe/Rome)
-  * DESCRIZIONE: integra la scrittura verificata di MAGem_ID nel flusso cartella-prima-del-video.
-  * MOTIVO: applicare al file MP4 fisico la procedura FFmpeg già collaudata, mantenendo una copia
-  *         di sicurezza prima della sostituzione e ricaricando il filmato aggiornato nel Player.
-  */
-$("writeMAGemIdBtn").addEventListener("click", async () => {
-  const button = $("writeMAGemIdBtn");
+$("openFolderVideoBtn").addEventListener("click", async () => {
   const status = $("folderPickerStatus");
-  const selectedName = $("folderVideoSelect").value;
-  if (!selectedFolderHandle || !selectedName || !window.__magemSelectedFile) {
-    status.textContent = "Apri prima un video dalla cartella selezionata.";
+  if (!selectedFolderHandle) {
+    status.textContent = "Apri prima la cartella autorizzata.";
     status.hidden = false;
     return;
   }
-  button.disabled = true;
-  try {
+  if (!window.showOpenFilePicker) {
+    status.textContent = "Questo browser non supporta la scelta diretta del singolo file nella cartella.";
     status.hidden = false;
-    const { writeMAGemId } = await import("./mp4-metadata.js");
-    const result = await writeMAGemId(window.__magemSelectedFile, null, message => {
-      status.textContent = message;
+    return;
+  }
+  let pickerPromise;
+  try {
+    // Il picker viene aperto direttamente nel gesto dell'utente, prima di ogni await.
+    pickerPromise = window.showOpenFilePicker({
+      multiple: false,
+      startIn: selectedFolderHandle,
+      types: [{
+        description: "Video",
+        accept: {
+          "video/mp4": [".mp4"],
+          "video/quicktime": [".mov"],
+          "video/x-m4v": [".m4v"]
+        }
+      }]
     });
-    window.__magemId = result.magemId;
-    window.dispatchEvent(new CustomEvent("magemMetadataUpdated", { detail: { MAGem_ID: result.magemId } }));
-    if (result.changed) {
-      const originalHandle = await selectedFolderHandle.getFileHandle(selectedName);
-      const originalFile = await originalHandle.getFile();
-      const backupStamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
-      const backupName = selectedName.replace(/(\.[^.]+)$/, ".magem-backup-" + backupStamp + "$1");
-      const backupHandle = await selectedFolderHandle.getFileHandle(backupName, { create: true });
-      const backupWritable = await backupHandle.createWritable();
-      await backupWritable.write(await originalFile.arrayBuffer());
-      await backupWritable.close();
-
-      const writable = await originalHandle.createWritable();
-      await writable.write(await result.file.arrayBuffer());
-      await writable.close();
-      const updatedFile = await originalHandle.getFile();
-      window.__magemSelectedFile = updatedFile;
-      window.__magemFolderFirstContext = { handle: selectedFolderHandle, fileName: selectedName };
-      folderVideoFiles.set(selectedName, updatedFile);
-      status.textContent = "MAGem_ID " + result.magemId + " scritto e verificato. Copia di sicurezza: " + backupName + ". Ricaricamento del video…";
-      $("an").click();
-    } else {
-      status.textContent = "Il video possiede già MAGem_ID " + result.magemId + ". Nessuna modifica necessaria.";
-    }
   } catch (error) {
-    status.textContent = "Scrittura MAGem_ID non riuscita: " + (error?.message || error);
-  } finally {
-    button.disabled = false;
+    status.textContent = "Apertura selettore video non riuscita: " + error.message;
+    status.hidden = false;
+    return;
+  }
+  try {
+    const [selectedFileHandle] = await pickerPromise;
+    const authorizedEntry = await selectedFolderHandle.getFileHandle(selectedFileHandle.name);
+    if (typeof authorizedEntry.isSameEntry !== "function" ||
+        !await authorizedEntry.isSameEntry(selectedFileHandle)) {
+      throw new Error("Il file selezionato non appartiene alla cartella autorizzata.");
+    }
+    const file = await authorizedEntry.getFile();
+    window.__magemSelectedFile = file;
+    window.__magemId = null;
+    window.__magemFolderFirstContext = {
+      handle: selectedFolderHandle,
+      fileName: selectedFileHandle.name
+    };
+    status.textContent = "Apertura di " + selectedFileHandle.name + "…";
+    status.hidden = false;
+    $("an").click();
+  } catch (error) {
+    if (error.name === "AbortError") return;
+    status.textContent = "Selezione video non riuscita: " + error.message;
+    status.hidden = false;
   }
 });
 
-const fullscreenButton=$("fullscreenBtn");
+ const fullscreenButton=$("fullscreenBtn");
 if(fullscreenButton){
   fullscreenButton.addEventListener("click",async()=>{
     try{
@@ -1469,7 +1447,7 @@ updateViewportForZoom();
 window.addEventListener("resize",updateViewportForZoom);
 window.addEventListener("orientationchange",updateViewportForZoom);
 </script>
-<script src="./markers.js?v=29"></script>
+<script src="./markers.js?v=31"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
