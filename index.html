@@ -3,12 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<!--
- * MODIFICA: 08/12/2026 - 00:17
- * DESCRIZIONE: identifica questa build come sviluppo dell'architettura marker v0.2.
- * MOTIVO: evitare che la versione DEV venga confusa con la distribuzione stabile 2.3.
- -->
-<title>MAGem_VideoLab_Player_v2.4_DEV_ARCH_v0.2</title>
+<title>MAGem_VideoLab_Player_v2.3_BASE_STABILE</title>
 <style>
 :root{--bg:#0d0f12;--panel:#171a1f;--line:#3b4149;--text:#f2f3f5;--muted:#aeb5bf;--accent:#d9dce1}
 *{box-sizing:border-box}
@@ -182,26 +177,6 @@ input[type=number]{width:92px;background:#111418;color:#fff;border:1px solid #5d
   opacity:0;
   pointer-events:auto;
 }
-.headerFile button{
-  min-height:28px;
-  padding:3px 7px;
-  font-size:11px;
-  white-space:nowrap;
-}
-#folderStatus{
-  position:absolute;
-  left:0;
-  top:calc(100% + 2px);
-  max-width:calc(100vw - 16px);
-  overflow:hidden;
-  text-overflow:ellipsis;
-  white-space:nowrap;
-  padding:2px 5px;
-  border-radius:5px;
-  background:rgba(8,10,14,.62);
-  font-size:9px;
-  line-height:1.2;
-}
 .fileBtn{
   display:inline-flex;
   align-items:center;
@@ -235,7 +210,7 @@ input[type=number]{width:92px;background:#111418;color:#fff;border:1px solid #5d
   header.header h1{font-size:13px;line-height:1;margin:0;white-space:nowrap;text-shadow:0 1px 3px #000}
   #buildVersion{font-size:8px;padding:2px 4px;margin:0}
   .headerFile{margin:0 !important}
-  .fileBtn,#directoryBtn,#videoBtn,#fullscreenBtn{
+  .fileBtn,#fullscreenBtn{
     min-height:27px;padding:3px 8px;font-size:11px;color:#fff;
     background:rgba(10,13,18,.28);border:1px solid rgba(255,255,255,.35);
     border-radius:7px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
@@ -302,7 +277,7 @@ input[type=number]{width:92px;background:#111418;color:#fff;border:1px solid #5d
   .brandIdentity{display:flex;flex:0 0 auto;flex-direction:column;align-items:flex-start;gap:3px}
   #buildVersion{display:block;padding:0;margin:0;border:0;border-radius:0;background:transparent;color:#ffe0a0;font:700 9px/1.1 ui-monospace,monospace;letter-spacing:.02em;white-space:nowrap}
   .headerFile{margin:0 !important}
-  .fileBtn,#directoryBtn,#videoBtn,#fullscreenBtn{
+  .fileBtn,#fullscreenBtn{
     min-height:27px;padding:3px 7px;font-size:11px;color:#fff;
     background:rgba(10,13,18,.28);border:1px solid rgba(255,255,255,.35);
     border-radius:7px;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
@@ -385,13 +360,11 @@ input[type=number]{width:92px;background:#111418;color:#fff;border:1px solid #5d
 <header class="header">
   <div class="brandIdentity">
     <h1>MAGem VideoLab</h1>
-    <span id="buildVersion" aria-label="Versione stabile">v2.4 · DEV · ARCH v0.2</span>
+    <span id="buildVersion" aria-label="Versione stabile">v2.3 · BASE STABILE</span>
   </div>
   <div class="headerFile">
-    <button id="directoryBtn" type="button" title="Scegli la cartella che contiene i filmati">Cartella</button>
-    <button id="videoBtn" type="button" title="Scegli un video nella cartella autorizzata" disabled>Video</button>
-    <input id="file" type="file" accept="video/mp4,video/*" style="display:none">
-    <span id="folderStatus" class="small" aria-live="polite">Nessuna cartella autorizzata</span>
+    <input id="file" type="file" accept="video/mp4,video/*">
+    <label for="file" class="fileBtn">Scegli video</label>
   </div>
   <button id="fullscreenBtn" type="button" title="Schermo intero">⛶</button>
 </header>
@@ -456,74 +429,6 @@ input[type=number]{width:92px;background:#111418;color:#fff;border:1px solid #5d
 "use strict";
 // v2.2.5 BASE STABILE: zoom canvas in portrait; zoom interno in landscape. 
 const $=id=>document.getElementById(id);
-
-
-/*
- * MODIFICA: 08/12/2026 - 00:17
- * DESCRIZIONE: sostituisce la selezione video isolata con autorizzazione esplicita della cartella e selezione del MP4 al suo interno.
- * MOTIVO: consentire a VideoLab di leggere e scrivere MP4 e JSON nella stessa cartella, senza enumerarne i contenuti.
- */
-const directoryButton = $("directoryBtn");
-const videoButton = $("videoBtn");
-let selectedDirectoryHandle = null;
-let selectedVideoHandle = null;
-
-if (!window.showDirectoryPicker) {
-  videoButton.disabled = false;
-  directoryButton.disabled = true;
-  $("folderStatus").textContent = "Browser senza accesso diretto alle cartelle: apertura video in sola lettura.";
-}
-
-directoryButton.addEventListener("click", async () => {
-  try {
-    if (!window.showDirectoryPicker) throw new Error("Questo browser non consente l'accesso diretto alle cartelle.");
-    const handle = await window.showDirectoryPicker({ mode: "readwrite" });
-    selectedDirectoryHandle = handle;
-    selectedVideoHandle = null;
-    window.MAGemVideoDirectoryHandle = handle;
-    window.MAGemVideoFileHandle = null;
-    videoButton.disabled = false;
-    $("folderStatus").textContent = "Cartella autorizzata: " + handle.name + " · ora scegli il video.";
-  } catch (error) {
-    if (error.name !== "AbortError") $("folderStatus").textContent = "Cartella non autorizzata: " + error.message;
-  }
-});
-
-videoButton.addEventListener("click", async () => {
-  try {
-    if (!selectedDirectoryHandle) {
-      if (!window.showDirectoryPicker) {
-        window.MAGemVideoFileHandle = null;
-        $("file").click();
-        $("folderStatus").textContent = "Video aperto senza accesso alla cartella: salvataggio JSON diretto non disponibile.";
-        return;
-      }
-      throw new Error("Prima scegli la cartella che contiene il video.");
-    }
-    if (!window.showOpenFilePicker) {
-      window.MAGemVideoFileHandle = null;
-      $("file").click();
-      $("folderStatus").textContent = "Selezione compatibile non disponibile: il video si aprirà, ma non sarà possibile salvare il JSON nella cartella.";
-      return;
-    }
-    const [pickedHandle] = await window.showOpenFilePicker({
-      multiple: false,
-      startIn: selectedDirectoryHandle,
-      types: [{ description: "Video MP4", accept: { "video/mp4": [".mp4"] } }]
-    });
-    const authorizedHandle = await selectedDirectoryHandle.getFileHandle(pickedHandle.name);
-    if (!(await authorizedHandle.isSameEntry(pickedHandle))) {
-      throw new Error("Il video selezionato non appartiene alla cartella autorizzata.");
-    }
-    selectedVideoHandle = authorizedHandle;
-    window.MAGemVideoFileHandle = authorizedHandle;
-    const file = await authorizedHandle.getFile();
-    $("folderStatus").textContent = "Video selezionato: " + file.name + " · analisi in corso…";
-    await analyzeVideoFile(file);
-  } catch (error) {
-    if (error.name !== "AbortError") $("folderStatus").textContent = "Selezione video non riuscita: " + error.message;
-  }
-});
 
 const fullscreenButton=$("fullscreenBtn");
 if(fullscreenButton){
@@ -1260,32 +1165,18 @@ document.addEventListener("keydown",e=>{
 
 $("file").addEventListener("change",()=>{
   const file=$("file").files[0];
-  if(file) {
-    $("folderStatus").textContent = "Video selezionato: " + file.name + " · salvataggio diretto non disponibile.";
-    analyzeVideoFile(file);
-  }
+  if(!file)return;
+  $("an").click();
 });
-$("an").onclick=()=>analyzeVideoFile($("file").files[0]);
-
-async function analyzeVideoFile(file){
+$("an").onclick=async()=>{
+  const file=$("file").files[0];
   if(!file){$("status").textContent="Seleziona un video.";return}
-  window.dispatchEvent(new CustomEvent("magVideoFileSelected",{detail:{file}}));
   stopHold();playing=false;playToken++;
   closeDecoder();clearFrameBuffer();
   $("status").textContent="Analisi…";
   try{
     fileObj=file;
     fileBuf=await file.arrayBuffer();fileBuf.fileStart=0;
-    window.MAGemVideoMAGemId = null;
-    window.MAGemVideoRecordingDate = null;
-    window.MAGemVideoMetadataError = null;
-    try {
-      const metadataBytes = new Uint8Array(fileBuf);
-      window.MAGemVideoMAGemId = window.MAGemMP4Metadata.read(metadataBytes);
-      window.MAGemVideoRecordingDate = window.MAGemMP4Metadata.readRecordingDate(metadataBytes);
-    } catch (metadataError) {
-      window.MAGemVideoMetadataError = metadataError.message;
-    }
     mp4=MP4Box.createFile();
     mp4.onReady=async info=>{
       const vt=info.videoTracks?.[0];
@@ -1432,8 +1323,7 @@ updateViewportForZoom();
 window.addEventListener("resize",updateViewportForZoom);
 window.addEventListener("orientationchange",updateViewportForZoom);
 </script>
-<script src="./mp4-magem-id.js?v=3"></script>
-<script src="./markers.js?v=28"></script>
+<script src="./markers.js?v=20"></script>
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
