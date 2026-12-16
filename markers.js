@@ -12,6 +12,7 @@
 
 (() => {
   const state = { items: [] };
+  let lastSaved = null;
   let markersDirty = false;
   let jsonLoaded = false;
   let insertionActive = false, insertionFrame = null, selectedMarkerId = null, videoReady = false;
@@ -28,6 +29,8 @@
     if (previous) previous.hidden = !hasMarkers;
     if (next) next.hidden = !hasMarkers;
     if (button) { button.hidden = false; button.disabled = !videoReady; }
+    const save = $m("saveMarkersBtn");
+    if (save) save.disabled = !videoReady || insertionActive;
     const add = $m("addMarker");
     if (add) add.disabled = !insertionActive && (!videoReady || state.items.some(m => m.frame === current));
   }
@@ -57,6 +60,30 @@
       firstPts: ptsOf(0),
       lastPts: ptsOf(total - 1)
     };
+  }
+  window.MAGemMarkerState = Object.freeze({
+    snapshot: () => ({identity:identity(),markers:orderedMarkers().map(m=>({...m}))})
+  });
+  async function saveJSON() {
+    const status = $m("markerStatus"), button = $m("saveMarkersBtn");
+    if (!videoReady || insertionActive || playing) {
+      status.textContent = "Metti in pausa il video e completa gli inserimenti prima di salvare.";
+      return;
+    }
+    button.disabled = true;
+    status.textContent = "Salvataggio e verifica in corso…";
+    try {
+      const snapshot = window.MAGemMarkerState.snapshot();
+      const result = await window.MAGemSaveService.save({
+        file:fileObj, bytes:fileBuf, identity:snapshot.identity,
+        markers:snapshot.markers, lastSaved
+      });
+      lastSaved = {markerId:result.markerId,sha256:result.sha256};
+      markersDirty = false;
+      status.textContent = "JSON salvato e verificato: " + result.jsonName + ".";
+    } catch (error) {
+      status.textContent = "Salvataggio non completato: " + error.message;
+    } finally { button.disabled = false; updateMarkerControls(); }
   }
 
   function newId() {
@@ -571,6 +598,7 @@
       <textarea id="markerNote" maxlength="1000" readonly placeholder="Nota del Marker"></textarea>
       <div class="markerButtons">
         <button id="loadMarkersBtn" type="button">Carica JSON</button>
+        <button id="saveMarkersBtn" type="button" disabled>Salva JSON</button>
         <input id="loadMarkersFile" type="file"
           accept=".json,application/json" style="display:none">
       </div>
@@ -631,6 +659,7 @@
 
     $m("loadMarkersBtn").onclick =
       () => $m("loadMarkersFile").click();
+    $m("saveMarkersBtn").onclick = saveJSON;
 
     $m("loadMarkersFile").onchange = event => {
       const file = event.target.files?.[0];
@@ -645,6 +674,7 @@
 
     $m("file").addEventListener("change", () => {
       state.items = [];
+      lastSaved = null;
       markersDirty = false;
       jsonLoaded = false;
       videoReady = false;
