@@ -615,7 +615,7 @@
           accept=".json,application/json" style="display:none">
       </div>
 
-      <div id="markerStatus" class="markerHint" hidden>
+      <div id="markerStatus" class="markerHint">
         Metti in pausa sul frame desiderato.
       </div>
 
