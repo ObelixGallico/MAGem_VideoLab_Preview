@@ -68,19 +68,20 @@
     const savedFile = await writeVerified(fileHandle, output, outputHash);
     const baseName = context.file.name.replace(/\.[^.]+$/, "");
     const jsonName = baseName + ".json";
-    const jsonHandle = await directory.getFileHandle(jsonName, {create:true});
-    const payload = {
-      format:"MAGem-VideoLab-Markers",
-      schemaVersion:3,
-      MAGem_Marker_ID:markerId,
-      sha256:outputHash,
-      video:{...context.identity,fileSize:savedFile.size},
-      markers:context.markers
-    };
-    const writable = await jsonHandle.createWritable();
-    try { await writable.write(JSON.stringify(payload,null,2)); await writable.close(); }
-    catch (error) {
-      try { await writable.abort(); } catch (_) {}
+    try {
+      const jsonHandle = await directory.getFileHandle(jsonName, {create:true});
+      const payload = {
+        format:"MAGem-VideoLab-Markers",
+        schemaVersion:3,
+        MAGem_Marker_ID:markerId,
+        sha256:outputHash,
+        video:{...context.identity,fileSize:savedFile.size},
+        markers:context.markers
+      };
+      const writable = await jsonHandle.createWritable();
+      try { await writable.write(JSON.stringify(payload,null,2)); await writable.close(); }
+      catch (error) { try { await writable.abort(); } catch (_) {} throw error; }
+    } catch (error) {
       error.saved = {markerId,folderId,sha256:outputHash};
       throw error;
     }

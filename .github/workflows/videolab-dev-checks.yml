@@ -1,0 +1,27 @@
+name: VideoLab DEV checks
+on:
+  push:
+    branches:
+      - dev/markers-pre-manager
+  workflow_dispatch:
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Check JavaScript syntax
+        run: |
+          node --check markers.js
+          node --check mp4-reader.js
+          node --check mp4-writer.js
+          node --check folder-registry.js
+          node --check magem-save-service.js
+          node --check service-worker.js
+      - name: Check integration references
+        run: |
+          grep -q 'magem-save-service.js' index.html
+          grep -q 'Salva JSON' markers.js
+          grep -q 'schemaVersion:3' magem-save-service.js
