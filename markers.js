@@ -78,7 +78,7 @@
         file:fileObj, bytes:fileBuf, identity:snapshot.identity,
         markers:snapshot.markers, lastSaved
       });
-      lastSaved = {markerId:result.markerId,sha256:result.sha256};
+      lastSaved = {markerId:result.markerId,folderId:result.folderId,sha256:result.sha256};
       markersDirty = false;
       status.textContent = "JSON salvato e verificato: " + result.jsonName + ".";
     } catch (error) {
@@ -304,11 +304,22 @@
 
       if (
         data.format !== "MAGem-VideoLab-Markers" ||
-        data.schemaVersion !== 2 ||
+        ![2,3].includes(data.schemaVersion) ||
         !data.video ||
         !Array.isArray(data.markers)
       ) {
         throw Error("Formato JSON non riconosciuto.");
+      }
+      if (data.schemaVersion === 3) {
+        if (typeof data.MAGem_Marker_ID !== "string" || !/^[a-f0-9]{64}$/i.test(data.sha256 || "")) {
+          throw Error("JSON v3 privo di Marker_ID o SHA-256 validi.");
+        }
+        const mp4Meta = window.MAGemMP4Reader.read(fileBuf);
+        const actualHash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", fileBuf)))
+          .map(b => b.toString(16).padStart(2,"0")).join("");
+        if (mp4Meta.magemMarkerId !== data.MAGem_Marker_ID || actualHash !== data.sha256) {
+          throw Error("Il JSON non corrisponde all'identità o all'impronta SHA-256 del MP4.");
+        }
       }
 
       for (const key of [

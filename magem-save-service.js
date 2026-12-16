@@ -32,7 +32,7 @@
     const sourceBytes = new Uint8Array(context.bytes);
     const sourceHash = await digest(sourceBytes);
     let meta = Reader.read(sourceBytes.buffer.slice(sourceBytes.byteOffset, sourceBytes.byteOffset+sourceBytes.byteLength));
-    let folderId = meta.magemFolderId || null;
+    let folderId = context.lastSaved?.folderId || meta.magemFolderId || null;
     let record = folderId ? await DB.get(folderId) : null;
     let directory = record?.handle || null;
     if (directory && await DB.permission(directory, true) !== "granted") directory = null;
