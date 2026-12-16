@@ -79,7 +79,11 @@
     };
     const writable = await jsonHandle.createWritable();
     try { await writable.write(JSON.stringify(payload,null,2)); await writable.close(); }
-    catch (error) { try { await writable.abort(); } catch (_) {} throw error; }
+    catch (error) {
+      try { await writable.abort(); } catch (_) {}
+      error.saved = {markerId,folderId,sha256:outputHash};
+      throw error;
+    }
     return {markerId,folderId,sha256:outputHash,jsonName,fileSize:savedFile.size};
   }
   window.MAGemSaveService = Object.freeze({save,digest});
