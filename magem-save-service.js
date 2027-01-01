@@ -32,17 +32,19 @@
     const sourceBytes = new Uint8Array(context.bytes);
     const sourceHash = await digest(sourceBytes);
     let meta = Reader.read(sourceBytes.buffer.slice(sourceBytes.byteOffset, sourceBytes.byteOffset+sourceBytes.byteLength));
+    // Il Folder_ID identifica l'associazione logica del MP4 alla cartella.
+    // Se il permesso dell'handle è perso, la nuova selezione deve recuperare
+    // l'ID già scritto nel MP4, non crearne uno diverso.
     let folderId = context.lastSaved?.folderId || meta.magemFolderId || null;
-    let record = folderId ? await DB.get(folderId) : null;
+    const record = folderId ? await DB.get(folderId) : null;
     let directory = record?.handle || null;
+    let directoryNeedsRegistration = false;
     if (directory && await DB.permission(directory, true) !== "granted") directory = null;
     if (!directory) {
-      // Un nuovo handle non può ereditare l'identificativo della directory precedente.
-      // Ogni nuova associazione esplicita riceve un Folder_ID nuovo.
       directory = await window.showDirectoryPicker({mode:"readwrite"});
-      folderId = DB.generateId();
-      await DB.put(folderId, directory);
+      directoryNeedsRegistration = true;
     }
+
     const fileHandle = await directory.getFileHandle(context.file.name, {create:false});
     const diskFile = await fileHandle.getFile();
     const diskBytes = await diskFile.arrayBuffer();
@@ -52,14 +54,22 @@
       if (diskHash !== context.lastSaved.sha256) fail("Il MP4 sul disco è cambiato dopo l'ultimo salvataggio. Ricaricalo prima di continuare.");
       output = new Uint8Array(diskBytes);
       meta = Reader.read(diskBytes);
-      folderId = meta.magemFolderId;
+      if (meta.magemFolderId !== folderId)
+        fail("Il Folder_ID del MP4 selezionato non coincide con l'associazione dell'ultimo salvataggio. Nessuna modifica eseguita.");
     } else {
       if (diskFile.size !== sourceBytes.length || diskHash !== sourceHash)
         fail("Il file nella cartella non coincide con il MP4 aperto in VideoLab. Nessuna modifica eseguita.");
       output = sourceBytes;
+      // Un file già identificato conserva il proprio Folder_ID.
+      if (meta.magemFolderId) folderId = meta.magemFolderId;
     }
+
+    // Solo dopo aver verificato che nella cartella selezionata si trova
+    // il MP4 atteso, aggiorniamo l'handle associato al medesimo Folder_ID.
+    if (!folderId) folderId = DB.generateId();
+    if (directoryNeedsRegistration) await DB.put(folderId, directory);
+
     const markerId = meta.magemMarkerId || newMarkerId();
-    if (!folderId) fail("Folder_ID non assegnato alla cartella selezionata.");
     output = Writer.buildFile(output, Writer.prepareWrite(output, markerId));
     output = Writer.buildFile(output, Writer.prepareWriteFolder(output, folderId));
     const verifiedMeta = Reader.read(output.buffer.slice(output.byteOffset, output.byteOffset+output.byteLength));
