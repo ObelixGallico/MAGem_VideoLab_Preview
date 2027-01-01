@@ -208,6 +208,10 @@
 
   function beginEditMarker(marker) {
     if (insertionActive || !pausedFrame()) return;
+    if (navigationBusy || requestedTarget !== null) {
+      $m("markerStatus").textContent = "Attendi il completamento della navigazione.";
+      return;
+    }
     if (!marker || !state.items.some(m => m.id === marker.id)) return;
     editingMarkerId = marker.id;
     insertionFrame = marker.frame;
