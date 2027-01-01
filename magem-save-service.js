@@ -26,29 +26,36 @@
       fail("Verifica del MP4 dopo la scrittura non riuscita.");
     return saved;
   }
+  async function at(stage, operation) {
+    try { return await operation(); }
+    catch (error) {
+      if (error && typeof error.message === "string") error.message = stage + ": " + error.message;
+      throw error;
+    }
+  }
   async function save(context) {
     if (!window.isSecureContext || !window.showDirectoryPicker) fail("Accesso alle cartelle non supportato da questo browser.");
     if (!context?.file || !context?.bytes || !Array.isArray(context.markers)) fail("Sessione VideoLab incompleta.");
     const sourceBytes = new Uint8Array(context.bytes);
-    const sourceHash = await digest(sourceBytes);
+    const sourceHash = await at("Calcolo hash del video in memoria", () => digest(sourceBytes));
     let meta = Reader.read(sourceBytes.buffer.slice(sourceBytes.byteOffset, sourceBytes.byteOffset+sourceBytes.byteLength));
     // Il Folder_ID identifica l'associazione logica del MP4 alla cartella.
     // Se il permesso dell'handle è perso, la nuova selezione deve recuperare
     // l'ID già scritto nel MP4, non crearne uno diverso.
     let folderId = context.lastSaved?.folderId || meta.magemFolderId || null;
-    const record = folderId ? await DB.get(folderId) : null;
+    const record = folderId ? await at("Lettura registro cartelle", () => DB.get(folderId)) : null;
     let directory = record?.handle || null;
     let directoryNeedsRegistration = false;
-    if (directory && await DB.permission(directory, true) !== "granted") directory = null;
+    if (directory && await at("Verifica permesso cartella registrata", () => DB.permission(directory, true)) !== "granted") directory = null;
     if (!directory) {
-      directory = await window.showDirectoryPicker({mode:"readwrite"});
+      directory = await at("Selezione cartella di destinazione", () => window.showDirectoryPicker({mode:"readwrite"}));
       directoryNeedsRegistration = true;
     }
 
-    const fileHandle = await directory.getFileHandle(context.file.name, {create:false});
-    const diskFile = await fileHandle.getFile();
-    const diskBytes = await diskFile.arrayBuffer();
-    const diskHash = await digest(diskBytes);
+    const fileHandle = await at("Ricerca del MP4 nella cartella selezionata", () => directory.getFileHandle(context.file.name, {create:false}));
+    const diskFile = await at("Lettura del MP4 nella cartella selezionata", () => fileHandle.getFile());
+    const diskBytes = await at("Lettura dei dati MP4", () => diskFile.arrayBuffer());
+    const diskHash = await at("Verifica integrità del MP4", () => digest(diskBytes));
     let output;
     if (context.lastSaved?.sha256) {
       if (diskHash !== context.lastSaved.sha256) fail("Il MP4 sul disco è cambiato dopo l'ultimo salvataggio. Ricaricalo prima di continuare.");
@@ -67,7 +74,7 @@
     // Solo dopo aver verificato che nella cartella selezionata si trova
     // il MP4 atteso, aggiorniamo l'handle associato al medesimo Folder_ID.
     if (!folderId) folderId = DB.generateId();
-    if (directoryNeedsRegistration) await DB.put(folderId, directory);
+    if (directoryNeedsRegistration) await at("Registrazione della cartella autorizzata", () => DB.put(folderId, directory));
 
     const markerId = meta.magemMarkerId || newMarkerId();
     output = Writer.buildFile(output, Writer.prepareWrite(output, markerId));
@@ -77,11 +84,11 @@
       fail("Verifica degli identificativi MP4 non riuscita.");
     const outputHash = await digest(output);
     // Il browser prepara una copia temporanea interna e sostituisce il file solo al close.
-    const savedFile = await writeVerified(fileHandle, output, outputHash);
+    const savedFile = await at("Scrittura e verifica del MP4", () => writeVerified(fileHandle, output, outputHash));
     const baseName = context.file.name.replace(/\.[^.]+$/, "");
     const jsonName = baseName + ".json";
     try {
-      const jsonHandle = await directory.getFileHandle(jsonName, {create:true});
+      const jsonHandle = await at("Creazione del file JSON", () => directory.getFileHandle(jsonName, {create:true}));
       const payload = {
         format:"MAGem-VideoLab-Markers",
         schemaVersion:3,
@@ -95,13 +102,13 @@
         markers:context.markers
       };
       const jsonText = JSON.stringify(payload,null,2);
-      const writable = await jsonHandle.createWritable();
+      const writable = await at("Apertura del JSON per la scrittura", () => jsonHandle.createWritable());
       try { await writable.write(jsonText); await writable.close(); }
       catch (error) { try { await writable.abort(); } catch (_) {} throw error; }
 
       // Rilettura effettiva del JSON appena scritto.
-      const savedJsonFile = await jsonHandle.getFile();
-      const savedJsonText = await savedJsonFile.text();
+      const savedJsonFile = await at("Rilettura del JSON salvato", () => jsonHandle.getFile());
+      const savedJsonText = await at("Lettura del JSON salvato", () => savedJsonFile.text());
       let checkedPayload;
       try { checkedPayload = JSON.parse(savedJsonText); }
       catch (_) { fail("Il JSON scritto non è leggibile o non è JSON valido."); }
