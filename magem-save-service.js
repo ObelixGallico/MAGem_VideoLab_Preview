@@ -29,8 +29,12 @@
   async function at(stage, operation) {
     try { return await operation(); }
     catch (error) {
-      if (error && typeof error.message === "string") error.message = stage + ": " + error.message;
-      throw error;
+      const detail = error && typeof error.message === "string" ? error.message : String(error);
+      const wrapped = new Error(stage + ": " + detail);
+      wrapped.name = error?.name || "Error";
+      wrapped.cause = error;
+      if (error?.saved) wrapped.saved = error.saved;
+      throw wrapped;
     }
   }
   async function save(context) {
