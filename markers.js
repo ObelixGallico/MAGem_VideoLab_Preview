@@ -91,7 +91,15 @@
       markersDirty = false;
       status.textContent = "JSON salvato e verificato: " + result.jsonName + ".";
     } catch (error) {
-      if (error.saved) lastSaved = error.saved;
+      if (error.saved) {
+        lastSaved = error.saved;
+        if (error.saved.bytes) {
+          fileBuf = error.saved.bytes;
+          fileBuf.fileStart = 0;
+          loadedFileSize = error.saved.fileSize;
+          loadedLastModified = error.saved.lastModified;
+        }
+      }
       status.textContent = (error.saved ? "MP4 aggiornato; JSON non completato: " : "Salvataggio non completato: ") + error.message;
     } finally { button.disabled = false; updateMarkerControls(); }
   }
