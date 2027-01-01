@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - dev/markers-pre-manager
+      - dev/markers-integrity-edit
   workflow_dispatch:
 jobs:
   syntax:
