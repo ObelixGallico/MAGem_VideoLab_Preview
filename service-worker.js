@@ -1,17 +1,17 @@
-const CACHE_NAME = "magem-videolab-root-2.3-dev-manager-v1";
+const CACHE_NAME = "magem-videolab-root-2.3-dev-integrity-v1";
 const CACHE_PREFIX = "magem-videolab-root-";
 /*
- * MODIFICA: 30/11/2026 - 19:40
- * DESCRIZIONE: rinnova la cache PWA per la revisione portrait e precache il modulo marcatori con la stessa query usata dall'app.
- * MOTIVO: assicurare l'aggiornamento dell'app shell e del modulo marcatori nelle installazioni esistenti.
+ * MODIFICA: 01/01/2027 - 00:00
+ * DESCRIZIONE: rinnova la cache PWA per il branch DEV marker integrity e precache i moduli con identificativi aggiornati.
+ * MOTIVO: forzare il rinnovo dell'app shell e dei moduli nelle installazioni esistenti prima del collaudo.
  */
 const APP_SHELL = [
   "./index.html",
-  "./markers.js?v=21",
-  "./mp4-reader.js?v=20261217-1",
-  "./mp4-writer.js?v=20261217-1",
-  "./folder-registry.js?v=20261217-1",
-  "./magem-save-service.js?v=20261217-1",
+  "./markers.js?v=22",
+  "./mp4-reader.js?v=20270101-1",
+  "./mp4-writer.js?v=20270101-1",
+  "./folder-registry.js?v=20270101-1",
+  "./magem-save-service.js?v=20270101-1",
   "./manifest.webmanifest",
   "./icon-192.png",
   "./icon-512.png"
