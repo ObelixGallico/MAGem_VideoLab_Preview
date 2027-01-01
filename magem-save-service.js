@@ -104,7 +104,14 @@
         JSON.stringify(checkedPayload.markers) !== JSON.stringify(payload.markers)
       ) fail("Verifica del JSON dopo la scrittura non riuscita.");
     } catch (error) {
-      error.saved = {markerId,folderId,sha256:outputHash};
+      // Il MP4 è già stato scritto e verificato: anche se il JSON fallisce,
+      // restituiamo al chiamante il buffer aggiornato per evitare divergenze in memoria.
+      error.saved = {
+        markerId,folderId,sha256:outputHash,
+        fileSize:savedFile.size,
+        lastModified:savedFile.lastModified || context.identity.lastModified || 0,
+        bytes:output.buffer.slice(output.byteOffset,output.byteOffset+output.byteLength)
+      };
       throw error;
     }
     return {
