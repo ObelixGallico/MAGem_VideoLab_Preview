@@ -1,7 +1,8 @@
 
 "use strict";
 
-/* MAGem VideoLab - Modulo Marcatori v2.0
+/* MAGem VideoLab - Modulo Marcatori v2.1
+   MODIFICA: 01/01/2027 - buffer MP4 aggiornato, verifica JSON e modifica marker.
    Unica entità registrata: marker.
    Gli intervalli si ricavano da due marker.
 
@@ -13,6 +14,9 @@
 (() => {
   const state = { items: [] };
   let lastSaved = null;
+  let loadedFileSize = null;
+  let loadedLastModified = null;
+  let editingMarkerId = null;
   let markersDirty = false;
   let jsonLoaded = false;
   let insertionActive = false, insertionFrame = null, selectedMarkerId = null, videoReady = false;
@@ -53,8 +57,8 @@
 
     return {
       fileName: fileObj.name,
-      fileSize: fileObj.size,
-      lastModified: fileObj.lastModified || 0,
+      fileSize: loadedFileSize ?? fileObj.size,
+      lastModified: loadedLastModified ?? (fileObj.lastModified || 0),
       frameCount: total,
       timescale,
       firstPts: ptsOf(0),
@@ -79,6 +83,11 @@
         markers:snapshot.markers, lastSaved
       });
       lastSaved = {markerId:result.markerId,folderId:result.folderId,sha256:result.sha256};
+      // Il buffer in memoria rappresenta ora il MP4 verificato su disco.
+      fileBuf = result.bytes;
+      fileBuf.fileStart = 0;
+      loadedFileSize = result.fileSize;
+      loadedLastModified = result.lastModified;
       markersDirty = false;
       status.textContent = "JSON salvato e verificato: " + result.jsonName + ".";
     } catch (error) {
@@ -133,6 +142,7 @@
       return;
     }
     insertionFrame = current;
+    editingMarkerId = null;
     selectedMarkerId = null;
     $m("markerLabel").value = "";
     $m("markerNote").value = "";
@@ -157,8 +167,27 @@
       return;
     }
     const frame = insertionFrame;
+    const note = $m("markerNote").value.trim();
+    if (editingMarkerId) {
+      const existing = state.items.find(m => m.id === editingMarkerId);
+      if (!existing) {
+        editingMarkerId = null;
+        finishInsertion();
+        $m("markerStatus").textContent = "Il marker da modificare non è più disponibile.";
+        return;
+      }
+      existing.label = label;
+      existing.note = note;
+      selectedMarkerId = existing.id;
+      editingMarkerId = null;
+      markMarkersChanged();
+      finishInsertion();
+      render();
+      $m("markerStatus").textContent = "Marker modificato.";
+      return;
+    }
     const marker = {
-      id: newId(), label, note: $m("markerNote").value.trim(),
+      id: newId(), label, note,
       frame, pts: ptsOf(frame), timeSeconds: timeOf(frame)
     };
     state.items.push(marker);
@@ -169,10 +198,24 @@
     $m("markerStatus").textContent = "Marker aggiunto al frame " + frame + ".";
   }
 
+  function beginEditMarker(marker) {
+    if (insertionActive || !pausedFrame()) return;
+    if (!marker || !state.items.some(m => m.id === marker.id)) return;
+    editingMarkerId = marker.id;
+    insertionFrame = marker.frame;
+    selectedMarkerId = marker.id;
+    $m("markerLabel").value = marker.label;
+    $m("markerNote").value = marker.note || "";
+    setInsertionMode(true);
+    $m("markerStatus").textContent = "Modifica del marker sul frame " + marker.frame + ".";
+    $m("markerLabel").focus();
+  }
+
   function cancelMarker() {
     if (!insertionActive) return;
+    editingMarkerId = null;
     finishInsertion();
-    $m("markerStatus").textContent = "Inserimento annullato.";
+    $m("markerStatus").textContent = "Operazione annullata.";
   }
 
   function panelIsOpen() {
@@ -274,9 +317,17 @@
       jump.onclick = () => navigateTo(marker.frame, marker);
       actions.append(jump);
 
+      const edit = document.createElement("button");
+      edit.type = "button";
+      edit.textContent = "Modifica";
+      edit.disabled = insertionActive;
+      edit.onclick = () => beginEditMarker(marker);
+      actions.append(edit);
+
       const remove = document.createElement("button");
       remove.type = "button";
       remove.textContent = "Elimina";
+      remove.disabled = insertionActive;
       remove.onclick = () => {
         state.items = state.items.filter(m => m.id !== marker.id);
         if (selectedMarkerId === marker.id) selectedMarkerId = null;
@@ -357,6 +408,7 @@
 
       state.items = data.markers;
       selectedMarkerId = null;
+      editingMarkerId = null;
       markersDirty = false;
       jsonLoaded = true;
       updateMarkerControls();
@@ -687,6 +739,9 @@
     $m("file").addEventListener("change", () => {
       state.items = [];
       lastSaved = null;
+      loadedFileSize = null;
+      loadedLastModified = null;
+      editingMarkerId = null;
       markersDirty = false;
       jsonLoaded = false;
       videoReady = false;
