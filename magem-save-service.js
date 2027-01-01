@@ -1,5 +1,5 @@
 /*
- * MODIFICA: 17/12/2026 - 22:00 CET
+ * MODIFICA: 01/01/2027 - correzioni integrità salvataggio
  * DESCRIZIONE: integra il salvataggio JSON con Marker ID Manager in VideoLab DEV.
  * MOTIVO: associare il JSON al MP4 tramite Marker_ID e SHA-256 e salvare nella cartella originale.
  * AMBITO: solo DEV; createWritable usa il buffer temporaneo gestito dal browser per sostituire il file al close.
@@ -37,8 +37,10 @@
     let directory = record?.handle || null;
     if (directory && await DB.permission(directory, true) !== "granted") directory = null;
     if (!directory) {
+      // Un nuovo handle non può ereditare l'identificativo della directory precedente.
+      // Ogni nuova associazione esplicita riceve un Folder_ID nuovo.
       directory = await window.showDirectoryPicker({mode:"readwrite"});
-      folderId = folderId || DB.generateId();
+      folderId = DB.generateId();
       await DB.put(folderId, directory);
     }
     const fileHandle = await directory.getFileHandle(context.file.name, {create:false});
@@ -75,17 +77,42 @@
         schemaVersion:3,
         MAGem_Marker_ID:markerId,
         sha256:outputHash,
-        video:{...context.identity,fileSize:savedFile.size},
+        video:{
+          ...context.identity,
+          fileSize:savedFile.size,
+          lastModified:savedFile.lastModified || context.identity.lastModified || 0
+        },
         markers:context.markers
       };
+      const jsonText = JSON.stringify(payload,null,2);
       const writable = await jsonHandle.createWritable();
-      try { await writable.write(JSON.stringify(payload,null,2)); await writable.close(); }
+      try { await writable.write(jsonText); await writable.close(); }
       catch (error) { try { await writable.abort(); } catch (_) {} throw error; }
+
+      // Rilettura effettiva del JSON appena scritto.
+      const savedJsonFile = await jsonHandle.getFile();
+      const savedJsonText = await savedJsonFile.text();
+      let checkedPayload;
+      try { checkedPayload = JSON.parse(savedJsonText); }
+      catch (_) { fail("Il JSON scritto non è leggibile o non è JSON valido."); }
+      if (
+        checkedPayload.format !== payload.format ||
+        checkedPayload.schemaVersion !== payload.schemaVersion ||
+        checkedPayload.MAGem_Marker_ID !== payload.MAGem_Marker_ID ||
+        checkedPayload.sha256 !== payload.sha256 ||
+        JSON.stringify(checkedPayload.video) !== JSON.stringify(payload.video) ||
+        JSON.stringify(checkedPayload.markers) !== JSON.stringify(payload.markers)
+      ) fail("Verifica del JSON dopo la scrittura non riuscita.");
     } catch (error) {
       error.saved = {markerId,folderId,sha256:outputHash};
       throw error;
     }
-    return {markerId,folderId,sha256:outputHash,jsonName,fileSize:savedFile.size};
+    return {
+      markerId,folderId,sha256:outputHash,jsonName,
+      fileSize:savedFile.size,
+      lastModified:savedFile.lastModified || context.identity.lastModified || 0,
+      bytes:output.buffer.slice(output.byteOffset,output.byteOffset+output.byteLength)
+    };
   }
   window.MAGemSaveService = Object.freeze({save,digest});
 })();
