@@ -12,6 +12,20 @@
   const fail = message => { throw new Error(message); };
   const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,"0")).join("");
   async function digest(bytes) { return hex(await crypto.subtle.digest("SHA-256", bytes)); }
+  async function findVideoHandle(directory, markerId) {
+    const matches = [];
+    for await (const [name, handle] of directory.entries()) {
+      if (handle.kind !== "file" || !/\\.mp4$/i.test(name)) continue;
+      try {
+        const file = await handle.getFile();
+        const meta = Reader.read(await file.arrayBuffer());
+        if (meta.magemMarkerId === markerId) matches.push(handle);
+      } catch (_) { /* Un MP4 non leggibile non può essere candidato. */ }
+    }
+    if (matches.length === 0) fail("Nessun MP4 nella cartella autorizzata possiede il MAGem_Marker_ID del filmato aperto.");
+    if (matches.length > 1) fail("Più MP4 nella cartella possiedono lo stesso MAGem_Marker_ID. Salvataggio annullato per ambiguità.");
+    return matches[0];
+  }
   async function writeVerified(fileHandle, bytes, expectedHash) {
     const writable = await fileHandle.createWritable();
     try { await writable.write(bytes); await writable.close(); }
@@ -51,7 +65,9 @@
       directoryNeedsRegistration = true;
     }
 
-    const fileHandle = await at("Ricerca del MP4 nella cartella selezionata", () => directory.getFileHandle(context.file.name, {create:false}));
+    if (!meta.magemMarkerId || meta.needsMigration) fail("MAGem_Marker_ID assente o da migrare. Avvia il Marker ID Manager sulla cartella e poi ricarica il filmato.");
+    const markerId = meta.magemMarkerId;
+    const fileHandle = await at("Ricerca del MP4 tramite MAGem_Marker_ID", () => findVideoHandle(directory, markerId));
     const diskFile = await at("Lettura del MP4 nella cartella selezionata", () => fileHandle.getFile());
     const diskBytes = await at("Lettura dei dati MP4", () => diskFile.arrayBuffer());
     const diskHash = await at("Verifica integrità del MP4", () => digest(diskBytes));
@@ -75,8 +91,6 @@
     if (!folderId) folderId = DB.generateId();
     if (directoryNeedsRegistration) await at("Registrazione della cartella autorizzata", () => DB.put(folderId, directory));
 
-    if (!meta.magemMarkerId || meta.needsMigration) fail("MAGem_Marker_ID assente o da migrare. Avvia il Marker ID Manager sulla cartella e poi ricarica il filmato.");
-    const markerId = meta.magemMarkerId;
     output = Writer.buildFile(output, Writer.prepareWriteFolder(output, folderId));
     const verifiedMeta = Reader.read(output.buffer.slice(output.byteOffset, output.byteOffset+output.byteLength));
     if (verifiedMeta.magemMarkerId !== markerId || verifiedMeta.magemFolderId !== folderId)
