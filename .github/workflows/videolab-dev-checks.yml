@@ -20,6 +20,7 @@ jobs:
           node --check mp4-writer.js
           node --check folder-registry.js
           node --check magem-save-service.js
+          node --check magem-marker-id-manager.js
           node --check service-worker.js
       - name: Check integration references
         run: |
