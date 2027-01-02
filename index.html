@@ -1233,7 +1233,8 @@ $("an").onclick=async()=>{
         `Sample: ${total}\nTimescale: ${timescale}\n`+
         `hvcC: ${description.byteLength} byte\nRotazione: ${rotation}°\nOrdine Player: CTS (pIndex) / Decoder: DTS (sIndex)`;
       await prepareInitial();
-      $("status").textContent="Pronto. Usa Prev/Next per navigare; tieni premuto per accelerare.";
+      const magemIdentity=window.MAGemMP4Reader.read(fileBuf);
+      $("status").textContent=(!magemIdentity.magemMarkerId||magemIdentity.needsMigration)?"Filmato senza MAGem_Marker_ID valido: premi “Prepara cartella” per avviare il Manager.":"Pronto. Usa Prev/Next per navigare; tieni premuto per accelerare.";
       await showFrame(0);
       window.dispatchEvent(new Event("magVideoReady"));
       showLandscapeControls();
@@ -1255,6 +1256,7 @@ $("managerBtn").onclick=async()=>{
       $("status").textContent="Marker ID Manager: "+progress.current+"/"+progress.total+" · "+progress.name;
     });
     const failed=result.failed.length;
+    $("file").value="";
     $("status").textContent="Marker ID Manager completato. MP4: "+result.total+" · già preparati: "+result.skipped+" · preparati e verificati: "+result.prepared+" · errori: "+failed+". Se il video era già aperto, selezionalo nuovamente per rileggere i metadati.";
     if(failed)alert("Preparazione completata con "+failed+" errori. Controlla il riepilogo nello stato di VideoLab.");
     else alert("Preparazione completata. Seleziona nuovamente il video per proseguire con i marker.");
