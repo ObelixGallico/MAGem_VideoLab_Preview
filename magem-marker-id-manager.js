@@ -9,7 +9,7 @@
   const Reader = window.MAGemMP4Reader;
   const Writer = window.MAGemMP4Writer;
   const Registry = window.MAGemFolderRegistry;
-  const isMp4 = name => /\\.mp4$/i.test(name);
+  const isMp4 = name => /\.mp4$/i.test(name);
   function newMarkerId() {
     const d = new Date(), p = n => String(n).padStart(2, "0");
     const stamp = d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + "_" +
