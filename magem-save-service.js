@@ -15,7 +15,7 @@
   async function findVideoHandle(directory, markerId) {
     const matches = [];
     for await (const [name, handle] of directory.entries()) {
-      if (handle.kind !== "file" || !/\\.mp4$/i.test(name)) continue;
+      if (handle.kind !== "file" || !/\.mp4$/i.test(name)) continue;
       try {
         const file = await handle.getFile();
         const meta = Reader.read(await file.arrayBuffer());
