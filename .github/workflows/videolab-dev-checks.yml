@@ -25,5 +25,7 @@ jobs:
       - name: Check integration references
         run: |
           grep -q 'magem-save-service.js' index.html
+          grep -q 'magem-marker-id-manager.js' index.html
+          grep -q 'MAGemMarkerIdManager.prepareDirectory' index.html
           grep -q 'Salva JSON' markers.js
           grep -q 'schemaVersion:3' magem-save-service.js
