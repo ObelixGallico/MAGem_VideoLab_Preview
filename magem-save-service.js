@@ -12,11 +12,6 @@
   const fail = message => { throw new Error(message); };
   const hex = bytes => Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2,"0")).join("");
   async function digest(bytes) { return hex(await crypto.subtle.digest("SHA-256", bytes)); }
-  function newMarkerId() {
-    const d = new Date(), p = n => String(n).padStart(2,"0");
-    return d.getUTCFullYear()+p(d.getUTCMonth()+1)+p(d.getUTCDate())+"_"+
-      p(d.getUTCHours())+p(d.getUTCMinutes())+p(d.getUTCSeconds())+"_"+crypto.randomUUID();
-  }
   async function writeVerified(fileHandle, bytes, expectedHash) {
     const writable = await fileHandle.createWritable();
     try { await writable.write(bytes); await writable.close(); }
@@ -80,8 +75,8 @@
     if (!folderId) folderId = DB.generateId();
     if (directoryNeedsRegistration) await at("Registrazione della cartella autorizzata", () => DB.put(folderId, directory));
 
-    const markerId = meta.magemMarkerId || newMarkerId();
-    output = Writer.buildFile(output, Writer.prepareWrite(output, markerId));
+    if (!meta.magemMarkerId || meta.needsMigration) fail("MAGem_Marker_ID assente o da migrare. Avvia il Marker ID Manager sulla cartella e poi ricarica il filmato.");
+    const markerId = meta.magemMarkerId;
     output = Writer.buildFile(output, Writer.prepareWriteFolder(output, folderId));
     const verifiedMeta = Reader.read(output.buffer.slice(output.byteOffset, output.byteOffset+output.byteLength));
     if (verifiedMeta.magemMarkerId !== markerId || verifiedMeta.magemFolderId !== folderId)
